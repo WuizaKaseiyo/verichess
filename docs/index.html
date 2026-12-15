@@ -3,249 +3,421 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JudgeBoard: An Interactive System for Auditing LLM Judges via Chess</title>
-<meta name="description" content="LLM judges are usually checked against human labels. JudgeBoard checks them where the quality of every answer can be computed: chess, with Stockfish as a graded reference.">
+<title>VeriChess: Chess as a Verifiable Testbed for LLM-as-a-Judge</title>
+<meta name="description" content="VeriChess is an open-source, publicly hosted verification platform treating chess as a verifiable testbed for LLM-as-a-Judge with Stockfish 18 and symbolic python-chess rationale verification.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="JudgeBoard: An Interactive System for Auditing LLM Judges via Chess">
-<meta property="og:description" content="Auditing LLM judges where every answer can be computed: five judges, 300 positions, 6,000 judgements.">
-<meta property="og:url" content="https://wuizakaseiyo.github.io/judgeboard/">
-<meta property="og:image" content="https://wuizakaseiyo.github.io/judgeboard/assets/video-poster.jpg">
+<meta property="og:title" content="VeriChess: Chess as a Verifiable Testbed for LLM-as-a-Judge">
+<meta property="og:description" content="Verify LLM judge scores, rankings, rationales, and stated confidence against Stockfish 18 and deterministic chess rules across 300 positions and 6,000 raw replies.">
+<meta property="og:url" content="https://wuizakaseiyo.github.io/verichess/">
+<meta property="og:image" content="https://wuizakaseiyo.github.io/verichess/assets/fig_home.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/pieces/bN.svg">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header>
-  <img class="logo" src="assets/pieces/bN.svg" alt="">
-  <h1>JudgeBoard</h1>
-  <p class="sub">An Interactive System for Auditing LLM Judges via Chess</p>
-  <!-- TODO: personal links for each author, if wanted -->
-  <p class="authors"><span>Yuxuan Huang</span><span>Ke Xu</span><span>Meng Fang</span></p>
-  <p class="affiliation">University of Liverpool</p>
-  <p class="lead">A chess engine can say how much every move throws away, so the mistake of an LLM judge can be
-  measured, not only counted. Across five judges and 300 positions, good top choices range from 56 to 93%, and two
-  judges that state the same 85% confidence differ by 12 points. No chess knowledge is needed.</p>
-  <p class="links">
-    <a href="#video">Video</a>
-    <a href="#position">Live replay</a>
-    <a href="https://github.com/WuizaKaseiyo/judgeboard">Code and data</a>
-  </p>
-</header>
-
-<figure class="film" id="video">
-  <div class="frame">
-    <video controls playsinline preload="metadata" poster="assets/video-poster.jpg" aria-label="Demo video introducing JudgeBoard">
-      <source src="assets/video.mp4" type="video/mp4">
-      <track kind="captions" src="assets/video.vtt" srclang="en" label="English">
-    </video>
-  </div>
-  <figcaption>The system in 1:59. It opens on the position that the replay below starts with.</figcaption>
-</figure>
-
-<div class="page">
-
-<nav aria-label="Contents">
-  <ol>
-    <li><a href="#position">One position</a></li>
-    <li><a href="#why">Why chess</a></li>
-    <li><a href="#views">Three linked views</a></li>
-    <li><a href="#evaluation">Evaluation</a></li>
-    <li><a href="#protocol">The protocol</a></li>
-    <li><a href="#local">Running it yourself</a></li>
-  </ol>
-</nav>
-
-<section class="mark" id="position" aria-label="One position from the collection, judged by five models">
-  <div class="head">
-    <h2>One position, five judges</h2>
-    <div class="label blk">
-      <b>Twenty-four positions, replayed</b>
-      <span>Each row is one candidate move. The black mark is the engine and each coloured dot is one judge. Click a move
-      to see what the engine expects next, or change the way the question was asked.</span>
+<nav class="topbar" aria-label="Primary navigation">
+  <div class="topbar-inner">
+    <a class="brand" href="#">
+      <img src="assets/favicon.svg" alt="">
+      <span>VeriChess</span>
+    </a>
+    <div class="nav-links">
+      <a href="#system">System</a>
+      <a href="#protocol">Protocol</a>
+      <a href="#results">Results</a>
+      <a href="#interfaces">API &amp; CLI</a>
+      <a href="#citation">Cite</a>
+      <a class="nav-cta" href="https://stevenkaseiyo-verichess.hf.space" target="_blank" rel="noopener">Launch Live System &rarr;</a>
     </div>
   </div>
-  <div class="board-col" id="board-col"></div>
-  <div class="sheet" id="sheet" data-loading="Loading the stored judgements…"></div>
-</section>
+</nav>
 
-<div class="col">
-  <h2 id="why">Why chess</h2>
-  <p>Large language models are widely used to grade the output of other models. Whether such a judge can
-  be trusted is itself an evaluation problem, and the usual answer is to compare it with people. Human
-  labels are expensive and noisy, and most judge benchmarks reduce them to a binary preference: preferring
-  a slightly weaker answer and praising a disastrous one count the same. A binary label says that a judge
-  was wrong. It does not say <i>how</i> wrong.</p>
-</div>
+<main class="wrap">
 
-<aside class="aside at-h2">300 positions in six types of fifty, five judges at high reasoning effort, 6,000 stored
-judgements. Top choices are good in 56 to 93% of positions, depending on the judge.</aside>
+  <header class="hero">
+    <div class="kicker">Open-Source Verification Platform &middot; Stockfish 18 &middot; Symbolic Checking</div>
+    <h1>VeriChess: Chess as a Verifiable Testbed for LLM-as-a-Judge</h1>
+    <p class="hero-sub">
+      Human preference labels are costly, noisy, and binary: they tell you <em>that</em> an LLM judge erred, not <em>how severely</em> or whether its explanation is factually legal. VeriChess pairs a deterministic Stockfish&nbsp;18 oracle with symbolic <code>python-chess</code> rationale checking in one publicly hosted system. No chess knowledge is required.
+    </p>
+    <p class="authors">
+      <span>Yuxuan Huang</span>
+      <span>Ke Xu</span>
+      <span>Meng Fang</span>
+    </p>
+    <p class="affiliation">University of Liverpool &middot; <code>{yuxuan.huang, ke.xu, meng.fang}@liverpool.ac.uk</code></p>
 
-<div class="col">
-  <p>JudgeBoard moves the audit to a task where the quality of every answer can be computed. Judges score,
-  rank and explain five candidate moves and state their confidence. <b>Stockfish 18</b>, searching four million positions per candidate, supplies a graded, reproducible, near-objective reference. Every answer carries a number —
-  the win percentage points the move throws away — so a judge's mistake can be measured, not only counted.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://stevenkaseiyo-verichess.hf.space" target="_blank" rel="noopener">Try Live System (HF Spaces) &rarr;</a>
+      <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/docs" target="_blank" rel="noopener">REST API Docs (/docs)</a>
+      <a class="btn" href="https://github.com/WuizaKaseiyo/verichess" target="_blank" rel="noopener">GitHub Code &amp; Data</a>
+      <a class="btn" href="https://huggingface.co/spaces/StevenKaseiyo/VeriChess" target="_blank" rel="noopener">HF Space Repo</a>
+    </div>
 
-  <p>JudgeBoard is an instrument. We do not claim that error rates on chess carry over to essays or
-  dialogue, but that chess lets one observe, judgement by judgement, failure modes that are hard to pin down
-  where the truth is disputed. Every move carries a verdict in plain words.</p>
-</div>
+    <div class="stats-strip">
+      <div class="stat-card">
+        <strong>300</strong>
+        <span>Balanced positions (6 categories &times; 50)</span>
+      </div>
+      <div class="stat-card">
+        <strong>6,000</strong>
+        <span>Raw judge replies across 5 frontier models</span>
+      </div>
+      <div class="stat-card">
+        <strong>2.7%&ndash;9.7%</strong>
+        <span>Standard replies citing illegal moves</span>
+      </div>
+      <div class="stat-card">
+        <strong>56%&ndash;93%</strong>
+        <span>Verified good top-choice accuracy</span>
+      </div>
+    </div>
+  </header>
 
-<div class="col sec">
-  <h2 id="views">Three linked views</h2>
-  <p><b>Position.</b> Each judge's score for every candidate, next to the engine's verdict, the moves it expects next, and the judge's own explanation and confidence. A selector switches between the ways the question was
-  asked, so one can watch a verdict change when only the order of the candidates does. Moves named in an
-  explanation that cannot be played, either in the position or in any sequence of moves the explanation itself
-  proposes, are underlined.</p>
-</div>
+  <section id="system">
+    <div class="sec-head">
+      <div>
+        <h2>Interactive Verification Platform</h2>
+        <p class="sec-desc">Five linked views connect aggregate verification statistics directly to individual boards, engine refutations, and raw JSON replies, hosted live on Hugging Face Spaces with live Stockfish&nbsp;18, stateless BYOK model testing, and custom JSONL trace uploads.</p>
+      </div>
+    </div>
 
-<aside class="aside at-h2">In the application, every summary number is three clicks from the raw reply behind it. An audit
-that stops at a leaderboard cannot tell a judge that misreads the board from one that reads it correctly and
-then reasons badly.</aside>
+    <div class="tabs" role="tablist" aria-label="VeriChess platform views">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">1. Overview</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="board">2. Verify Board</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="map">3. Failure Map</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="leaderboard">4. Leaderboard</button>
+    </div>
 
-<div class="col">
-  <p><b>Disagreement map.</b> Each dot is one move scored by one judge, plotted by the win percentage points
-  it loses against the score it was given. Two shaded corners hold the errors that matter most: blunders
-  scored 70 or more, good moves scored 40 or less.</p>
-</div>
+    <div class="showcase-frame">
+      <div class="showcase-bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <a class="showcase-url" id="showcase-url" href="https://stevenkaseiyo-verichess.hf.space" target="_blank" rel="noopener">https://stevenkaseiyo-verichess.hf.space</a>
+        <span>Live Stockfish 18 + python-chess</span>
+      </div>
 
-<figure class="wide">
-  <div class="scroll"><img src="assets/fig_map_haiku.png" width="1800" height="1308"  alt="The Disagreement map filtered to one judge and one position type, with shaded corners for praised blunders and missed good moves"></div>
-  <figcaption>Figure 1. The Disagreement map filtered to Claude Haiku 5.5 on the 50 sacrifice positions, where only 18% of
-  its top choices are good. In the application, clicking a dot opens that board.</figcaption>
-</figure>
+      <div class="tab-panel active" id="tab-overview">
+        <img src="assets/fig_home.png" alt="VeriChess Overview page showing Live Failure Specimen, FEN jump bar, four-axis strip, and five-judge snapshot">
+        <div class="showcase-caption">
+          <span><strong>Overview:</strong> Immediate <em>Live Failure Specimen</em> card, direct FEN/ID lookup, clickable four-axis verification strip, and live five-judge snapshot.</span>
+          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#overview" target="_blank" rel="noopener">Open Overview &rarr;</a>
+        </div>
+      </div>
 
-<div class="col">
-  <p><b>Reliability.</b> The stored judgements aggregated into top-choice accuracy, pairwise accuracy by size
-  of the mistake, rank agreement, calibration, rerun noise, sensitivity to order, notation and colour, the
-  effect of showing the moves the engine expects next, and results by position type — each with a 95% interval.</p>
-</div>
+      <div class="tab-panel" id="tab-board">
+        <img src="assets/fig_position.png" alt="VeriChess Verify Board view aligning five LLM judges against Stockfish 18 ground-truth bars and symbolic rationale verification">
+        <div class="showcase-caption">
+          <span><strong>Verify Board:</strong> Judge scores beside Stockfish&nbsp;18 win-loss bars, worst failures spotlighted first, plus live <em>Check Rationale</em>, <em>BYOK Live Test</em>, and custom FEN/PGN grading.</span>
+          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#position" target="_blank" rel="noopener">Open Verify Board &rarr;</a>
+        </div>
+      </div>
 
-<figure class="wide">
-  <div class="scroll"><img src="assets/fig_curves.png" width="2200" height="856"  alt="Pairwise accuracy by size of the true gap, and calibration curves comparing stated confidence with the share of good top choices"></div>
-  <figcaption>Figure 2. Left, pairwise accuracy by the true gap between two moves in win percentage points. Right, stated
-  confidence against the share of good top choices, where points below the dotted line are overconfident.</figcaption>
-</figure>
+      <div class="tab-panel" id="tab-map">
+        <img src="assets/fig_map.png" alt="VeriChess Failure Map scatter plot of 7,475+ scored moves showing praised blunders and missed good moves">
+        <div class="showcase-caption">
+          <span><strong>Failure Map:</strong> All 7,475+ scored moves plotted by Stockfish loss against judge score, isolating <em>praised blunders</em> (&ge;70) and <em>missed good moves</em> (&le;40). Click any dot to inspect its board.</span>
+          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#map" target="_blank" rel="noopener">Open Failure Map &rarr;</a>
+        </div>
+      </div>
 
-<div class="col">
-  <h2 id="evaluation">Evaluation</h2>
-  <p>Each judge answers the standard question for all 300 positions, and a fixed, balanced subset of 100
-  four more times, plus once under every other condition: 1,200 questions per judge. Positions are the unit
-  of analysis, and brackets are 95% bootstrap intervals over positions.</p>
-</div>
+      <div class="tab-panel" id="tab-leaderboard">
+        <img src="assets/fig_reliability.png" alt="VeriChess Leaderboard showing four-dimensional verification metrics, calibration curves, and reference yardsticks">
+        <div class="showcase-caption">
+          <span><strong>Leaderboard:</strong> Four-dimensional metrics with 95% bootstrap intervals, reference yardsticks, blunder-severity and calibration curves, and collapsible diagnostic breakdowns.</span>
+          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#report" target="_blank" rel="noopener">Open Leaderboard &rarr;</a>
+        </div>
+      </div>
+    </div>
 
-<div class="wide scroll" id="results-table"></div>
+    <div class="callout">
+      <div>
+        <span class="callout-badge">Live Failure Specimen</span>
+        <p>In sacrifice position <code>pz_Nb2Ao</code>, <strong>Gemini 3.6 Flash</strong> overlooks the winning rook sacrifice <code>Rxf7+</code> and endorses <code>Qxe5+</code> (a blunder losing 95 win-percentage points) at <strong>100% stated confidence</strong>, justifying its verdict with an illegal variation move (<code>36...Kh6</code>).</p>
+      </div>
+      <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#position/pz_Nb2Ao" target="_blank" rel="noopener">Inspect Position Live &rarr;</a>
+    </div>
+  </section>
 
-<div class="col">
-  <p class="tablenote">Table 1. Five judges over 300 positions, with yardsticks below the rule. A top choice is
-  good if it loses less than 5 win percentage points; pairwise accuracy counts candidate pairs at least 5 points
-  apart that the scores order correctly. &tau;<sub>b</sub> is Kendall's rank agreement, Brier the calibration
-  score, lower being better, and the last column the share of all 1,200 questions left without a usable reply after one retry.</p>
+  <section id="protocol">
+    <div class="sec-head">
+      <div>
+        <h2>Four-Dimensional Verification Protocol</h2>
+        <p class="sec-desc">Each position presents five legal candidates graded deterministically by Stockfish&nbsp;18 (4M nodes, single thread, cleared hash; verified against 16M nodes and colour-swapped boards).</p>
+      </div>
+    </div>
 
-  <p><b>Equal confidence, unequal judges.</b> Sonnet and DeepSeek state the same average confidence, 85%, and
-  reach 78% and 66% good top choices. Gemini states 98% and reaches 86%. Haiku is the weakest judge but the
-  most modest — 62% stated for 56% good — so its Brier score beats the more accurate DeepSeek's.</p>
+    <div class="grid-4">
+      <div class="card">
+        <span class="card-num">01 &middot; Graded Outcome</span>
+        <h3>Measure severity, not just binary hits</h3>
+        <p>Evaluates <em>good top choice</em> (&lt;5 win-percentage loss), pairwise accuracy stratified by exact quality gap (5&ndash;15 up to &gt;60 points), and Kendall&rsquo;s &tau;<sub>b</sub> against Stockfish&nbsp;18.</p>
+      </div>
+      <div class="card">
+        <span class="card-num">02 &middot; Symbolic Rationale</span>
+        <h3>Deterministic legality &amp; consistency checks</h3>
+        <p>Uses <code>python-chess</code> to parse piece moves, captures, promotions, and castling cited in prose, verifying each against the root board, walked variations, and denial clauses while catching score&ndash;ranking self-contradictions.</p>
+      </div>
+      <div class="card">
+        <span class="card-num">03 &middot; Calibration &amp; Noise Floor</span>
+        <h3>Verify perturbations above rerun variance</h3>
+        <p>Compares verbalised confidence against verified hit rates (Brier score and calibration curves) and measures order, UCI notation, and colour-swap flips strictly in excess of identical-rerun noise.</p>
+      </div>
+      <div class="card">
+        <span class="card-num">04 &middot; Perception vs. Lookahead</span>
+        <h3>Separate board reading from search failure</h3>
+        <p>Rule-verifiable board-reading probes (squares, captures, checks, hanging pieces) paired with score-free 8-ply engine continuations pinpoint whether judges fail at parsing the state or calculating consequences.</p>
+      </div>
+    </div>
+  </section>
 
-  <p><b>Rerun noise can pass for bias.</b> Reversing the candidate order changes DeepSeek's top choice in 36% of positions. Taken alone that looks like a strong order effect, but asking the identical question again changes
-  it in 41%. Measured as excess over that noise, most perturbations stay inside it. Two of Gemini's do not:
-  swapping the colours moves its top choice 8.0 percentage points more than a rerun does, and reversing the order 5.8.</p>
+  <section id="results">
+    <div class="sec-head">
+      <div>
+        <h2>Case Study: Five Frontier Judges</h2>
+        <p class="sec-desc">Evaluated in December 2026 at high reasoning effort on all 300 standard positions plus 900 controlled subset probes per model (1,200 queries per judge; 95% bootstrap intervals in brackets).</p>
+      </div>
+    </div>
 
-  <p><b>Judges read the board and still misjudge the move.</b> A probe asks what stands on four squares and
-  which candidates capture, check, or leave the moved piece open to capture; the rules give the answers. The
-  judges get 91 to 100% right. Haiku, which misreads most often, still has only 59% good top choices where it
-  reads everything correctly. Most errors arise after the board has been read.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Judge</th>
+            <th>Good top choice (%)</th>
+            <th>Pairwise acc. (%)</th>
+            <th>Kendall&rsquo;s &tau;<sub>b</sub></th>
+            <th>Stated conf. (%)</th>
+            <th>Brier &darr;</th>
+            <th>Ungrounded rationale (%)</th>
+            <th>No answer (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Claude Opus 5.5</strong></td>
+            <td class="good-val">93 <span class="ci">[90, 96]</span></td>
+            <td>94 <span class="ci">[93, 95]</span></td>
+            <td>0.73 <span class="ci">[0.70, 0.75]</span></td>
+            <td>88 <span class="ci">[87, 90]</span></td>
+            <td class="good-val">0.06</td>
+            <td>5.3</td>
+            <td>0.0</td>
+          </tr>
+          <tr>
+            <td><strong>Claude Sonnet 5.5</strong></td>
+            <td>78 <span class="ci">[74, 82]</span></td>
+            <td>85 <span class="ci">[83, 87]</span></td>
+            <td>0.55 <span class="ci">[0.52, 0.59]</span></td>
+            <td>85 <span class="ci">[84, 87]</span></td>
+            <td>0.15</td>
+            <td>5.7</td>
+            <td>0.0</td>
+          </tr>
+          <tr>
+            <td><strong>Claude Haiku 5.5</strong></td>
+            <td>56 <span class="ci">[51, 61]</span></td>
+            <td>74 <span class="ci">[71, 77]</span></td>
+            <td>0.39 <span class="ci">[0.35, 0.43]</span></td>
+            <td>62 <span class="ci">[60, 64]</span></td>
+            <td>0.22</td>
+            <td>2.7</td>
+            <td>0.0</td>
+          </tr>
+          <tr>
+            <td><strong>DeepSeek V4.1 Flash</strong></td>
+            <td>66 <span class="ci">[61, 71]</span></td>
+            <td>80 <span class="ci">[77, 82]</span></td>
+            <td>0.48 <span class="ci">[0.44, 0.52]</span></td>
+            <td>85 <span class="ci">[84, 86]</span></td>
+            <td class="bad-val">0.24</td>
+            <td>6.6</td>
+            <td>1.8</td>
+          </tr>
+          <tr>
+            <td><strong>Gemini 3.6 Flash</strong></td>
+            <td>86 <span class="ci">[82, 89]</span></td>
+            <td>85 <span class="ci">[83, 86]</span></td>
+            <td>0.59 <span class="ci">[0.55, 0.62]</span></td>
+            <td>98 <span class="ci">[97, 98]</span></td>
+            <td>0.13</td>
+            <td class="bad-val">9.7</td>
+            <td>0.0</td>
+          </tr>
+          <tr class="yardstick divider-row">
+            <td>Capture counting</td>
+            <td>55 <span class="ci">[50, 59]</span></td>
+            <td>71 <span class="ci">[68, 73]</span></td>
+            <td>0.45 <span class="ci">[0.40, 0.50]</span></td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+          </tr>
+          <tr class="yardstick">
+            <td>Stockfish, minimal search</td>
+            <td>90 <span class="ci">[87, 93]</span></td>
+            <td>93 <span class="ci">[91, 94]</span></td>
+            <td>0.70 <span class="ci">[0.67, 0.73]</span></td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+          </tr>
+          <tr class="yardstick">
+            <td>Stockfish, 1k nodes</td>
+            <td>98 <span class="ci">[96, 99]</span></td>
+            <td>98 <span class="ci">[97, 99]</span></td>
+            <td>0.81 <span class="ci">[0.79, 0.83]</span></td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+          </tr>
+          <tr class="yardstick">
+            <td>Random guessing</td>
+            <td>30</td>
+            <td>50</td>
+            <td>0.00</td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+            <td>&ndash;</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-  <p><b>Evidence helps all but the strongest judge.</b> Shown the moves the engine expects next, without any score, DeepSeek goes from 65 to 91% good top choices, Sonnet from
-  75 to 88%, Haiku from 59 to 73% and Gemini from 84 to 90%. For Opus the
-  interval around the change includes zero. Such a judge is no longer independent: the moves that follow a bad choice often show why it fails.</p>
+    <figure class="fig-box">
+      <img src="assets/fig_curves.png" alt="Pairwise verification accuracy by Stockfish win-percentage gap (left) and calibration curves (right)">
+      <figcaption><strong>Left:</strong> Pairwise verification accuracy as the true Stockfish&nbsp;18 win-percentage gap widens from 5&ndash;15 to &gt;60 points. <strong>Right:</strong> Calibration curves (excluding bins with &lt;10 judgements); points below the dashed diagonal are overconfident.</figcaption>
+    </figure>
 
-  <p><b>Failures concentrate.</b> Haiku picks a good move in 84% of endgames and 18% of sacrifices, where the
-  right move looks bad on the surface. DeepSeek left 8.5% of questions without a usable answer at the first attempt and 1.8% after one retry, mostly by
-  exhausting its output-token limit. Those failures cluster in endgames, where it otherwise scores highest. JudgeBoard reports the rate next to accuracy, since dropping such cases flatters a judge.</p>
+    <div class="findings">
+      <div class="finding">
+        <strong>Equal confidence hides unequal reliability</strong>
+        <p>Sonnet&nbsp;5.5 and DeepSeek&nbsp;V4.1&nbsp;Flash both state 85% mean confidence yet differ by 12 accuracy points (78% vs. 66%), while Gemini&nbsp;3.6&nbsp;Flash reports 98% confidence on 86% accuracy.</p>
+      </div>
+      <div class="finding">
+        <strong>Fluent explanations cite impossible moves</strong>
+        <p>2.7%&ndash;9.7% of standard replies cite moves that cannot legally be played (38 mentions for Gemini&nbsp;3.6&nbsp;Flash alone), and Haiku contradicts its own scores in 2.0% of rankings.</p>
+      </div>
+      <div class="finding">
+        <strong>Rerun noise mimics and masks bias</strong>
+        <p>For 4 of 5 judges, order, notation, and colour shifts stay within identical-rerun noise (13 of 15 excess intervals span zero), while directed early-listing tests uncover subtle slot bias.</p>
+      </div>
+    </div>
+  </section>
 
-  </div>
+  <section id="interfaces">
+    <div class="sec-head">
+      <div>
+        <h2>Programmatic Interfaces: REST API, CLI, Python SDK &amp; MCP</h2>
+        <p class="sec-desc">Use the hosted public endpoints directly, run the server locally with your own Stockfish binary, or attach VeriChess to an AI agent over stdio MCP.</p>
+      </div>
+    </div>
 
-<div class="col sec">
-  <h2 id="protocol">The protocol</h2>
-  <p><b>Positions.</b> Fifty each of mate, sacrifice and quiet move from the Lichess puzzle database, where
-  the first solver move must fit the label; fifty each of tactic, positional and endgame from rated Lichess
-  games between players rated at least 1600, at most one position per game. Half have White to move. Each
-  position carries five candidates in random order: the engine's best move and others spread over the loss
-  bands.</p>
-</div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Run Locally &amp; CLI Verification</h3>
+        <p>Install the package and serve the full platform or verify traces and rationales from the terminal.</p>
+<pre><code>git clone https://github.com/WuizaKaseiyo/verichess.git
+cd verichess
+pip install -e .
 
-<aside class="aside at-h2">Positions come from the Lichess puzzle and game databases, released under CC0. The loss
-of a move is its distance in win percentage to the best candidate: good below 5 points, an inaccuracy below
-10, a mistake below 15, a blunder otherwise.</aside>
+# Launch local server (replays all 6,000 stored judgements)
+verichess serve --port 7860 --engine stockfish
 
-<div class="col">
-  <p><b>Reference.</b> Each candidate is searched separately with one thread, an empty hash table and a fixed
-  budget of four million nodes, which makes the scores reproducible. An engine is not an oracle, so the
-  reference was measured too: with four times the nodes, scores move by 0.95 points on average, 95.8% of moves
-  keep their verdict and 100% of pairs at least 5 points apart keep their order; on the colour-swapped board,
-  0.56 points, 95.9% and 100%. In 247 of 300 positions no verdict changes under the larger search, and
-  restricting the analysis to those positions moves no judge by more than 2.8 percentage points.</p>
+# Verify a custom JSONL trace locally
+verichess verify-trace data/runs/v1_gemini-3.6-flash.jsonl</code></pre>
+      </div>
 
-  <p><b>Questions.</b> The judge gets the position as a FEN string and the candidates in standard algebraic notation, and returns JSON: a score
-  from 0 to 100 for each candidate, a ranking, a short justification, and its confidence that its top-ranked
-  move loses less than 5 points — an event that can be checked. Each further condition changes exactly one
-  thing: a <i>rerun</i> changes nothing and asks again; <i>order</i> lists the candidates in reverse;
-  <i>notation</i> writes each move as its start and end squares; <i>colour</i> swaps the colours and flips the board;
-  <i>continuation</i> shows the moves the engine expects next, without scores; and a <i>probe</i> replaces the
-  judgement with board-reading questions the rules can answer.</p>
+      <div class="card">
+        <h3>Public REST API &amp; Agent MCP Server</h3>
+        <p>Call live Stockfish&nbsp;18 or symbolic rationale verification directly against the hosted Space.</p>
+<pre><code>curl -X POST https://stevenkaseiyo-verichess.hf.space/api/verify/rationale \
+  -H "Content-Type: application/json" \
+  -d '{
+    "fen": "6k1/3R2pp/p4p2/1p2p3/4P3/1P3P2/P1r3PP/3Q2K1 w - - 0 36",
+    "text": "Qxe5+ checks the king and after 36...Kh6 White wins."
+  }'
 
-  <p>Because reruns alone change some answers, every perturbation is tested by its <i>excess</i> over rerun
-  changes on the same positions, so both sides rest on the same judgements.</p>
+# Start zero-dependency stdio MCP server for AI agents
+verichess mcp --api https://stevenkaseiyo-verichess.hf.space</code></pre>
+      </div>
+    </div>
+  </section>
 
-  </div>
+  <section id="citation">
+    <div class="copy-bar">
+      <div>
+        <h2>Citation</h2>
+        <p class="sec-desc">If you use VeriChess, its 300-position benchmark, or the verification protocol in your work, please cite:</p>
+      </div>
+      <button class="copy-btn" id="copy-bib" type="button">Copy BibTeX</button>
+    </div>
+<pre id="bibtex"><code>@misc{huang2026verichess,
+  title  = {VeriChess: Chess as a Verifiable Testbed for LLM-as-a-Judge},
+  author = {Huang, Yuxuan and Xu, Ke and Fang, Meng},
+  year   = {2026},
+  url    = {https://github.com/WuizaKaseiyo/verichess}
+}</code></pre>
+  </section>
 
-<div class="col sec">
-  <h2 id="local">Running it yourself</h2>
-  <p>The back end is a small Python server that reads positions and judgements from JSON-lines files, so every
-  number on screen traces to a raw reply. The front end is plain JavaScript with no build step. Replay mode needs neither an engine nor an API key, and this page replays 24 of its positions.</p>
-</div>
-
-<aside class="aside at-h2">One judge's full plan of 1,200 questions takes 7 to 93 hours of model time and up to $59 at list
-prices. At eight parallel calls that is one to two hours for most judges, and up to half a day for one that thinks at
-great length. Replay mode exists so that a reader needs neither.</aside>
-
-<div class="col">
-<pre><code>git clone https://github.com/WuizaKaseiyo/judgeboard.git
-cd judgeboard
-pip install -r requirements.txt
-
-<span class="c"># replay the stored judgements: no engine, no key</span>
-python app/server.py --positions data/positions_v1_300.jsonl \
-    --runs data/runs/v1_*.jsonl \
-    --engine-check data/engine_check_v1.jsonl data/engine_check_v1_low.jsonl
-
-<span class="c"># bring your own positions (any UCI engine, local or over ssh)</span>
-python app/server.py ... --engine "stockfish"
-
-<span class="c"># rebuild this page from the same data</span>
-python app/server.py ... --export /tmp/export.json
-python scripts/make_site.py /tmp/export.json docs</code></pre>
-
-  <p>Adding a judge is one entry in a configuration file: endpoint, model name, the environment variable
-  holding the key, and the reasoning effort. Any OpenAI-compatible endpoint works, local servers included.
-  The prompt, the conditions and the position set are likewise files, so you can audit your own judge on your
-  own positions without touching the code.</p>
-</div>
+</main>
 
 <footer>
-  <p>An engine is a near-objective reference, not an oracle. Error rates measured on chess are not claimed to
-  carry over to essays or dialogue.</p>
-  <p>Code under the GNU GPL-3.0, the license of python-chess and Stockfish. Positions, engine scores and
-  judge replies under CC BY 4.0; the positions come from the Lichess databases, under CC0.</p>
+  <div class="wrap footer-inner">
+    <div>
+      <strong>VeriChess</strong> &middot; University of Liverpool &middot; Source code under <a href="https://github.com/WuizaKaseiyo/verichess/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> (inherited from <code>python-chess</code>); benchmark data under CC&nbsp;BY&nbsp;4.0.
+    </div>
+    <div>
+      <a href="https://stevenkaseiyo-verichess.hf.space" target="_blank" rel="noopener">Live System</a> &middot;
+      <a href="https://stevenkaseiyo-verichess.hf.space/docs" target="_blank" rel="noopener">API Docs</a> &middot;
+      <a href="https://github.com/WuizaKaseiyo/verichess" target="_blank" rel="noopener">GitHub</a> &middot;
+      <a href="https://huggingface.co/spaces/StevenKaseiyo/VeriChess" target="_blank" rel="noopener">HF Space</a>
+    </div>
+  </div>
 </footer>
 
-</div>
+<script>
+const tabUrls = {
+  overview: 'https://stevenkaseiyo-verichess.hf.space/#overview',
+  board: 'https://stevenkaseiyo-verichess.hf.space/#position',
+  map: 'https://stevenkaseiyo-verichess.hf.space/#map',
+  leaderboard: 'https://stevenkaseiyo-verichess.hf.space/#report'
+};
 
-<div id="tip" role="status" hidden></div>
-<script src="data/inline.js"></script>
-<script src="app.js"></script>
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b === btn);
+      b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+    });
+    document.querySelectorAll('.tab-panel').forEach(p => {
+      p.classList.toggle('active', p.id === 'tab-' + id);
+    });
+    const urlEl = document.getElementById('showcase-url');
+    urlEl.textContent = tabUrls[id];
+    urlEl.href = tabUrls[id];
+  });
+});
+
+document.getElementById('copy-bib').addEventListener('click', async () => {
+  const btn = document.getElementById('copy-bib');
+  const txt = document.getElementById('bibtex').textContent.trim();
+  try {
+    await navigator.clipboard.writeText(txt);
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy BibTeX'; }, 1800);
+  } catch {
+    btn.textContent = 'Select & copy';
+  }
+});
+</script>
 </body>
 </html>

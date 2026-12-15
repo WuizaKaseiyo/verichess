@@ -3,25 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JudgeBoard</title>
+<title>VeriChess — Chess as a Verifiable Testbed for LLM-as-a-Judge</title>
+<meta name="description" content="Verify LLM-as-a-Judge scores, rankings, confidence calibration, and free-text rationales against Stockfish 18 and formal chess rules.">
 <link rel="icon" href="/pieces/bN.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <a class="brand" href="#position"><img src="/pieces/bN.svg" alt=""><span>JudgeBoard</span></a>
-  <nav aria-label="Views">
-    <a href="#position" data-view="position">Position</a>
-    <a href="#map" data-view="map">Disagreement map</a>
-    <a href="#reliability" data-view="reliability">Reliability</a>
-  </nav>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#home">
+      <span class="brand-mark"><img src="/pieces/wN.svg" alt=""></span>
+      <span class="brand-name">VeriChess</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#home" data-view="home">Overview</a>
+      <a href="#verify" data-view="verify">Verify Board</a>
+      <a href="#map" data-view="map">Failure Map</a>
+      <a href="#leaderboard" data-view="leaderboard">Leaderboard</a>
+      <a href="#evaluate" data-view="evaluate">Evaluate &amp; API</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="nav-pill" href="/docs" target="_blank" rel="noopener">REST API ↗</a>
+    </div>
+  </div>
 </header>
 <p id="note" class="note" hidden></p>
+<div id="custom-banner" class="custom-banner" hidden></div>
 <main>
-  <section id="view-position" hidden></section>
+  <section id="view-home" hidden></section>
+  <section id="view-verify" hidden></section>
   <section id="view-map" hidden></section>
-  <section id="view-reliability" hidden></section>
+  <section id="view-leaderboard" hidden></section>
+  <section id="view-evaluate" hidden></section>
 </main>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>VeriChess</strong> · Chess as a Verifiable Testbed for LLM-as-a-Judge (University of Liverpool)</span>
+    <span>
+      <a href="#evaluate">Upload Trace &amp; CLI</a> ·
+      <a href="/docs" target="_blank" rel="noopener">OpenAPI / Swagger</a> ·
+      <a href="https://huggingface.co/spaces/StevenKaseiyo/VeriChess" target="_blank" rel="noopener">HF Space</a>
+    </span>
+  </div>
+</footer>
 <div id="tip" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body>

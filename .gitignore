@@ -1,6 +1,10 @@
 .env
+.DS_Store
 __pycache__/
 *.pyc
+*.egg-info/
+build/
+dist/
 logs/
 video/raw/
 video/audio/
