@@ -1,0 +1,111 @@
+1
+00:00:00,150 --> 00:00:06,277
+Meet VeriChess, an open-source platform for verifying whether LLM judges are genuinely reliable, using
+
+2
+00:00:06,277 --> 00:00:10,422
+Stockfish 18 as a graded oracle and python-chess to check rationales.
+
+3
+00:00:10,974 --> 00:00:15,601
+On the Overview page, an Input panel pairs a chess position and five candidate
+
+4
+00:00:15,601 --> 00:00:20,702
+moves with a judge's pick and stated confidence. On the right, Verified Output exposes
+
+5
+00:00:20,702 --> 00:00:26,278
+a ninety-five-point blunder at one hundred percent confidence, and flags an illegal move, Kh6.
+
+6
+00:00:26,278 --> 00:00:30,846
+Click another preset to compare Opus's verified pass on the exact same board.
+
+7
+00:00:32,241 --> 00:00:37,797
+You can also verify any explanation directly on the landing page. Click Edit rationale
+
+8
+00:00:37,797 --> 00:00:43,159
+live, add an impossible move such as Queen to a1, and run python-chess verification
+
+9
+00:00:43,159 --> 00:00:48,585
+in place. Legal moves highlight in green, while illegal moves are underlined in red.
+
+10
+00:00:49,800 --> 00:00:54,657
+Click Compare all five judges to open Verify Board. Each row aligns all five
+
+11
+00:00:54,657 --> 00:01:01,368
+models' scores against Stockfish 18's ground-truth bar, with worst failures spotlighted first underneath.
+
+12
+00:01:02,748 --> 00:01:07,577
+To test whether a judge is robust to equivalent prompts, switch the condition selector,
+
+13
+00:01:07,577 --> 00:01:12,684
+for example to Colours swapped or With engine continuation, and observe how verdicts change.
+
+14
+00:01:13,236 --> 00:01:18,938
+Three inline tools extend verification beyond the benchmark. Open Load Custom FEN or PGN
+
+15
+00:01:18,938 --> 00:01:23,862
+to grade any custom position live with Stockfish 18, or open Test Live Model
+
+16
+00:01:23,862 --> 00:01:28,656
+to enter your own API key, kept strictly in browser memory, and verify any
+
+17
+00:01:28,656 --> 00:01:30,276
+external LLM on the spot.
+
+18
+00:01:31,524 --> 00:01:36,717
+For macro triage, open Failure Map, plotting over seven thousand scored moves by engine
+
+19
+00:01:36,717 --> 00:01:42,269
+loss against judge score. Filter to sacrifices to isolate praised blunders in the upper-right
+
+20
+00:01:42,269 --> 00:01:45,612
+corner, and click any dot to jump straight to its board.
+
+21
+00:01:46,772 --> 00:01:54,386
+Leaderboard reports all four verification dimensions with ninety-five percent bootstrap intervals, blunder-severity and calibration
+
+22
+00:01:54,386 --> 00:02:00,140
+curves, and collapsible breakdowns for rationales, rerun-floor perturbations, and oracle stability.
+
+23
+00:02:01,289 --> 00:02:07,156
+Finally, in Evaluate and API, upload a custom JSONL trace, or click Try thirty-position
+
+24
+00:02:07,156 --> 00:02:14,035
+sample trace, to compute four-dimensional metrics and overlay your model across every view. Everything
+
+25
+00:02:14,035 --> 00:02:19,295
+is also exposed through documented REST endpoints, a Python CLI and SDK, and a
+
+26
+00:02:19,295 --> 00:02:20,441
+stdio MCP server.
+
+27
+00:02:21,096 --> 00:02:26,434
+Try VeriChess live on Hugging Face Spaces, or explore the code, benchmark data, and
+
+28
+00:02:26,434 --> 00:02:29,328
+all six thousand raw judge replies on GitHub.

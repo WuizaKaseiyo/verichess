@@ -259,6 +259,23 @@ h2 {
   margin: 0;
 }
 
+/* Demo video frame */
+.video-frame {
+  background: #10241d;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(23, 33, 29, 0.09);
+}
+
+.video-frame video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #10241d;
+}
+
 /* Showcase tabs */
 .tabs {
   display: flex;

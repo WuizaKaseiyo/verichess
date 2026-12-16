@@ -8,6 +8,7 @@ dist/
 logs/
 video/raw/
 video/audio/
+video/VeriChess-demo.mp4
 
 # The paper is under review; it is not part of the repository yet.
 paper/
