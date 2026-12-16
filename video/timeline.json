@@ -1,62 +1,44 @@
 [
   {
-    "id": "01_intro",
-    "start": 3.365,
-    "dur": 10.272,
-    "text": "Meet VeriChess, an open-source platform for verifying whether LLM judges are genuinely reliable, using Stockfish 18 as a graded oracle and python-chess to check rationales."
+    "id": "01_overview",
+    "start": 0.12,
+    "dur": 14.448,
+    "text": "VeriChess verifies LLM judges against Stockfish 18 and python-chess. On Overview, Input pairs a board and judge reply with Verified Output, flagging Gemini's blunder and illegal move Kh6, versus Opus's verified pass on the same board."
   },
   {
-    "id": "02_overview_io",
-    "start": 14.189,
-    "dur": 19.872,
-    "text": "On the Overview page, an Input panel pairs a chess position and five candidate moves with a judge's pick and stated confidence. On the right, Verified Output exposes a ninety-five-point blunder at one hundred percent confidence, and flags an illegal move, Kh6. Click another preset to compare Opus's verified pass on the exact same board."
+    "id": "02_inline_check",
+    "start": 15.452,
+    "dur": 8.688,
+    "text": "Click Edit rationale live to verify any explanation in place. Adding an impossible move like Queen to a1 immediately underlines it in red."
   },
   {
-    "id": "03_inline_edit",
-    "start": 35.456,
-    "dur": 16.344,
-    "text": "You can also verify any explanation directly on the landing page. Click Edit rationale live, add an impossible move such as Queen to a1, and run python-chess verification in place. Legal moves highlight in green, while illegal moves are underlined in red."
+    "id": "03_verify_board",
+    "start": 25.009,
+    "dur": 9.312,
+    "text": "Open Verify Board to compare all five judges beside Stockfish 18's ground truth, and switch conditions like Colours swapped or Engine continuation to check stability."
   },
   {
-    "id": "04_verify_board",
-    "start": 53.015,
-    "dur": 11.568,
-    "text": "Click Compare all five judges to open Verify Board. Each row aligns all five models' scores against Stockfish 18's ground-truth bar, with worst failures spotlighted first underneath."
+    "id": "04_live_tools",
+    "start": 34.774,
+    "dur": 10.176,
+    "text": "Use Load Custom FEN to grade any board live with Stockfish 18, here playing Bishop to b5, then test any external LLM on the spot with your own browser-only API key."
   },
   {
-    "id": "05_perturbations",
-    "start": 65.963,
-    "dur": 9.936,
-    "text": "To test whether a judge is robust to equivalent prompts, switch the condition selector, for example to Colours swapped or With engine continuation, and observe how verdicts change."
+    "id": "05_map_board",
+    "start": 46.124,
+    "dur": 11.664,
+    "text": "Failure Map plots over seven thousand scored moves so you can filter sacrifices and isolate praised blunders, while Leaderboard reports four-dimensional metrics, calibration curves, and rerun-floor diagnostics."
   },
   {
-    "id": "06_live_tools",
-    "start": 76.451,
-    "dur": 17.04,
-    "text": "Three inline tools extend verification beyond the benchmark. Open Load Custom FEN or PGN to grade any custom position live with Stockfish 18, or open Test Live Model to enter your own API key, kept strictly in browser memory, and verify any external LLM on the spot."
+    "id": "06_evaluate_api",
+    "start": 58.651,
+    "dur": 11.736,
+    "text": "In Evaluate and API, upload a JSONL trace or load our thirty-position sample to overlay a new judge across every view, or integrate via REST, CLI, Python SDK, and MCP."
   },
   {
-    "id": "07_failure_map",
-    "start": 94.739,
-    "dur": 14.088,
-    "text": "For macro triage, open Failure Map, plotting over seven thousand scored moves by engine loss against judge score. Filter to sacrifices to isolate praised blunders in the upper-right corner, and click any dot to jump straight to its board."
-  },
-  {
-    "id": "08_leaderboard",
-    "start": 109.987,
-    "dur": 13.368,
-    "text": "Leaderboard reports all four verification dimensions with ninety-five percent bootstrap intervals, blunder-severity and calibration curves, and collapsible breakdowns for rationales, rerun-floor perturbations, and oracle stability."
-  },
-  {
-    "id": "09_evaluate_api",
-    "start": 124.504,
-    "dur": 19.152,
-    "text": "Finally, in Evaluate and API, upload a custom JSONL trace, or click Try thirty-position sample trace, to compute four-dimensional metrics and overlay your model across every view. Everything is also exposed through documented REST endpoints, a Python CLI and SDK, and a stdio MCP server."
-  },
-  {
-    "id": "10_outro",
-    "start": 144.311,
-    "dur": 8.232,
-    "text": "Try VeriChess live on Hugging Face Spaces, or explore the code, benchmark data, and all six thousand raw judge replies on GitHub."
+    "id": "07_outro",
+    "start": 70.845,
+    "dur": 5.448,
+    "text": "Try VeriChess live on Hugging Face Spaces, or explore the code and data on GitHub."
   }
 ]

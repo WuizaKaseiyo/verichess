@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://stevenkaseiyo-verichess.hf.space"><b>Live System (HF Spaces)</b></a> &nbsp;&middot;&nbsp;
   <a href="https://wuizakaseiyo.github.io/verichess/"><b>Project Page</b></a> &nbsp;&middot;&nbsp;
-  <a href="https://wuizakaseiyo.github.io/verichess/#video"><b>Demo Video (2:29)</b></a> &nbsp;&middot;&nbsp;
+  <a href="https://wuizakaseiyo.github.io/verichess/#video"><b>Demo Video</b></a> &nbsp;&middot;&nbsp;
   <a href="https://stevenkaseiyo-verichess.hf.space/docs"><b>REST API Docs</b></a> &nbsp;&middot;&nbsp;
   <a href="data/"><b>Benchmark Data</b></a>
 </p>

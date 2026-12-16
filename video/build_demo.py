@@ -1,18 +1,10 @@
 #!/usr/bin/env python3
 """
-Build the VeriChess 1080p narrated usage walkthrough demo video directly against
-the live Hugging Face Space (https://stevenkaseiyo-verichess.hf.space).
-
-Outputs:
-  - video/VeriChess-demo.mp4   (1920x1080 H.264/AAC, faststart)
-  - video/VeriChess-demo.srt   (SubRip subtitles)
-  - docs/assets/verichess-demo.mp4
-  - docs/assets/verichess-demo.vtt
-  - docs/assets/video-poster.jpg
+Build the concise ~90-second 1080p VeriChess usage walkthrough demo video
+directly against https://stevenkaseiyo-verichess.hf.space.
 """
 import asyncio
 import json
-import os
 import pathlib
 import shutil
 import subprocess
@@ -33,91 +25,64 @@ DOCS_ASSETS.mkdir(parents=True, exist_ok=True)
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
 FFPROBE = "/opt/homebrew/bin/ffprobe"
 VOICE = "en-GB-RyanNeural"
-RATE = "+4%"
+RATE = "+8%"
 BASE_URL = "https://stevenkaseiyo-verichess.hf.space"
 
 BEATS = [
     {
-        "id": "01_intro",
-        "chapter": "Overview",
+        "id": "01_overview",
+        "chapter": "1 · Overview",
         "text": (
-            "Meet VeriChess, an open-source platform for verifying whether LLM judges are genuinely reliable, "
-            "using Stockfish 18 as a graded oracle and python-chess to check rationales."
+            "VeriChess verifies LLM judges against Stockfish 18 and python-chess. "
+            "On Overview, Input pairs a board and judge reply with Verified Output, "
+            "flagging Gemini's blunder and illegal move Kh6, versus Opus's verified pass on the same board."
         ),
     },
     {
-        "id": "02_overview_io",
-        "chapter": "1 · Input & Output",
-        "text": (
-            "On the Overview page, an Input panel pairs a chess position and five candidate moves with a judge's pick and stated confidence. "
-            "On the right, Verified Output exposes a ninety-five-point blunder at one hundred percent confidence, and flags an illegal move, Kh6. "
-            "Click another preset to compare Opus's verified pass on the exact same board."
-        ),
-    },
-    {
-        "id": "03_inline_edit",
+        "id": "02_inline_check",
         "chapter": "2 · Live Rationale Check",
         "text": (
-            "You can also verify any explanation directly on the landing page. "
-            "Click Edit rationale live, add an impossible move such as Queen to a1, and run python-chess verification in place. "
-            "Legal moves highlight in green, while illegal moves are underlined in red."
+            "Click Edit rationale live to verify any explanation in place. "
+            "Adding an impossible move like Queen to a1 immediately underlines it in red."
         ),
     },
     {
-        "id": "04_verify_board",
+        "id": "03_verify_board",
         "chapter": "3 · Verify Board",
         "text": (
-            "Click Compare all five judges to open Verify Board. "
-            "Each row aligns all five models' scores against Stockfish 18's ground-truth bar, with worst failures spotlighted first underneath."
+            "Open Verify Board to compare all five judges beside Stockfish 18's ground truth, "
+            "and switch conditions like Colours swapped or Engine continuation to check stability."
         ),
     },
     {
-        "id": "05_perturbations",
-        "chapter": "3 · Perturbation Probes",
+        "id": "04_live_tools",
+        "chapter": "4 · Live Stockfish & BYOK",
         "text": (
-            "To test whether a judge is robust to equivalent prompts, switch the condition selector, "
-            "for example to Colours swapped or With engine continuation, and observe how verdicts change."
+            "Use Load Custom FEN to grade any board live with Stockfish 18, here playing Bishop to b5, "
+            "then test any external LLM on the spot with your own browser-only API key."
         ),
     },
     {
-        "id": "06_live_tools",
-        "chapter": "4 · Custom FEN & BYOK",
+        "id": "05_map_board",
+        "chapter": "5 · Failure Map & Leaderboard",
         "text": (
-            "Three inline tools extend verification beyond the benchmark. "
-            "Open Load Custom FEN or PGN to grade any custom position live with Stockfish 18, "
-            "or open Test Live Model to enter your own API key, kept strictly in browser memory, and verify any external LLM on the spot."
+            "Failure Map plots over seven thousand scored moves so you can filter sacrifices and isolate praised blunders, "
+            "while Leaderboard reports four-dimensional metrics, calibration curves, and rerun-floor diagnostics."
         ),
     },
     {
-        "id": "07_failure_map",
-        "chapter": "5 · Failure Map",
+        "id": "06_evaluate_api",
+        "chapter": "6 · Evaluate & API",
         "text": (
-            "For macro triage, open Failure Map, plotting over seven thousand scored moves by engine loss against judge score. "
-            "Filter to sacrifices to isolate praised blunders in the upper-right corner, and click any dot to jump straight to its board."
+            "In Evaluate and API, upload a JSONL trace or load our thirty-position sample to overlay a new judge across every view, "
+            "or integrate via REST, CLI, Python SDK, and MCP."
         ),
     },
     {
-        "id": "08_leaderboard",
-        "chapter": "6 · Leaderboard",
+        "id": "07_outro",
+        "chapter": "",
         "text": (
-            "Leaderboard reports all four verification dimensions with ninety-five percent bootstrap intervals, "
-            "blunder-severity and calibration curves, and collapsible breakdowns for rationales, rerun-floor perturbations, and oracle stability."
-        ),
-    },
-    {
-        "id": "09_evaluate_api",
-        "chapter": "7 · Evaluate & API",
-        "text": (
-            "Finally, in Evaluate and API, upload a custom JSONL trace, or click Try thirty-position sample trace, "
-            "to compute four-dimensional metrics and overlay your model across every view. "
-            "Everything is also exposed through documented REST endpoints, a Python CLI and SDK, and a stdio MCP server."
-        ),
-    },
-    {
-        "id": "10_outro",
-        "chapter": "VeriChess",
-        "text": (
-            "Try VeriChess live on Hugging Face Spaces, or explore the code, benchmark data, and all six thousand raw judge replies on GitHub."
+            "Try VeriChess live on Hugging Face Spaces, or explore the code and data on GitHub."
         ),
     },
 ]
@@ -132,14 +97,18 @@ def ffprobe_duration(path: pathlib.Path) -> float:
 
 
 async def generate_audio():
-    print(f"Checking/generating British neural voiceover ({VOICE})...")
+    for old in AUDIO.glob("*.mp3"):
+        old.unlink()
+    print(f"Generating crisp British neural voiceover ({VOICE}, {RATE})...")
+    total = 0.0
     for b in BEATS:
         mp3 = AUDIO / f"{b['id']}.mp3"
-        if not mp3.exists():
-            comm = edge_tts.Communicate(b["text"], VOICE, rate=RATE)
-            await comm.save(str(mp3))
+        comm = edge_tts.Communicate(b["text"], VOICE, rate=RATE)
+        await comm.save(str(mp3))
         b["dur"] = ffprobe_duration(mp3)
+        total += b["dur"]
         print(f"  {b['id']}: {b['dur']:.2f}s")
+    print(f"Total narration audio: {total:.1f}s")
 
 
 OVERLAY_JS = r"""
@@ -151,31 +120,31 @@ OVERLAY_JS = r"""
     #vc-title {
       position:absolute; inset:0; background:linear-gradient(135deg,#10372b 0%,#174c3c 60%,#1c5b48 100%);
       color:#f7f6f2; display:flex; flex-direction:column; align-items:center; justify-content:center;
-      gap:16px; opacity:0; transition:opacity .45s ease; text-align:center; padding:48px;
+      gap:14px; opacity:0; transition:opacity .4s ease; text-align:center; padding:48px;
     }
     #vc-title.on { opacity:1; }
     #vc-title .kicker {
-      font-family:'JetBrains Mono',monospace; font-size:16px; letter-spacing:.12em; text-transform:uppercase;
-      color:#b8e1d2; background:rgba(255,255,255,.1); padding:6px 16px; border-radius:999px;
+      font-family:'JetBrains Mono',monospace; font-size:15px; letter-spacing:.12em; text-transform:uppercase;
+      color:#b8e1d2; background:rgba(255,255,255,.1); padding:5px 15px; border-radius:999px;
     }
     #vc-title h1 {
-      font-family:'Newsreader',Georgia,serif; font-size:78px; font-weight:700; margin:0; letter-spacing:-.02em;
+      font-family:'Newsreader',Georgia,serif; font-size:76px; font-weight:700; margin:0; letter-spacing:-.02em;
     }
-    #vc-title p { font-size:28px; margin:0; color:#e4efe9; max-width:980px; line-height:1.4; }
+    #vc-title p { font-size:26px; margin:0; color:#e4efe9; max-width:940px; line-height:1.38; }
     #vc-title .url {
-      margin-top:12px; font-family:'JetBrains Mono',monospace; font-size:21px; color:#fff;
-      background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.22); padding:10px 22px; border-radius:10px;
+      margin-top:10px; font-family:'JetBrains Mono',monospace; font-size:20px; color:#fff;
+      background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.22); padding:9px 20px; border-radius:10px;
     }
     #vc-pill {
-      position:absolute; right:26px; bottom:24px;
+      position:absolute; right:20px; top:14px;
       background:rgba(23,76,60,.92); color:#fff; border:1px solid rgba(255,255,255,.18);
-      padding:8px 16px; border-radius:999px; font-size:16px; font-weight:600;
-      box-shadow:0 6px 20px rgba(0,0,0,.18); opacity:0; transition:opacity .3s ease;
+      padding:5px 13px; border-radius:999px; font-size:13px; font-weight:600;
+      box-shadow:0 4px 14px rgba(0,0,0,.15); opacity:0; transition:opacity .25s ease;
     }
     #vc-pill.on { opacity:1; }
     .vc-ring {
-      outline:3px solid #174c3c !important; outline-offset:4px; border-radius:8px;
-      box-shadow:0 0 0 8px rgba(23,76,60,.18) !important; transition:all .25s ease;
+      outline:3px solid #174c3c !important; outline-offset:3px; border-radius:8px;
+      box-shadow:0 0 0 7px rgba(23,76,60,.16) !important; transition:all .2s ease;
     }
   `;
   document.head.appendChild(st);
@@ -235,7 +204,6 @@ def ring(pg, selector=None):
 
 
 def record_video():
-    # Clean old raw webms
     for old in RAW.glob("*.webm"):
         old.unlink()
 
@@ -248,7 +216,7 @@ def record_video():
             viewport={"width": 1600, "height": 900},
             device_scale_factor=1,
             record_video_dir=str(RAW),
-            record_video_size={"width": 1920, "height": 1080},
+            record_video_size={"width": 1600, "height": 900},
         )
         pg = ctx.new_page()
         t0 = time.monotonic()
@@ -266,7 +234,6 @@ def record_video():
             if rem > 0:
                 pg.wait_for_timeout(int(rem * 1000))
 
-        # Load live site first, keep emerald title card over it while warming up
         pg.goto(BASE_URL, wait_until="networkidle", timeout=60000)
         pg.wait_for_selector(".io-quote .tok-grounded", timeout=30000)
         inject(pg)
@@ -277,159 +244,117 @@ def record_video():
             "Chess as a Verifiable Testbed for LLM-as-a-Judge",
             "stevenkaseiyo-verichess.hf.space",
         )
-        pg.wait_for_timeout(400)
+        pg.wait_for_timeout(350)
 
-        # ---- BEAT 01: Intro title card -> reveal clean Overview ----
-        s, dur = mark_beat("01_intro")
+        # ---- BEAT 01: Quick 1.9s title -> Overview Input | Output -> Opus Pass ----
+        s, dur = mark_beat("01_overview")
         set_pill(pg, "")
-        pg.wait_for_timeout(2600)
+        pg.wait_for_timeout(1900)
         hide_card(pg)
-        pg.wait_for_timeout(500)
-        set_pill(pg, beat_map["01_intro"]["chapter"])
-        # Save clean poster frame right here!
-        pg.screenshot(path=str(DOCS_ASSETS / "video-poster.jpg"), type="jpeg", quality=92)
-        hold_until(s, dur + 0.55)
-
-        # ---- BEAT 02: Overview Input | Verified Output + switch to Opus Pass ----
-        s, dur = mark_beat("02_overview_io")
+        pg.wait_for_timeout(350)
+        set_pill(pg, beat_map["01_overview"]["chapter"])
         ring(pg, ".io-col-in")
-        pg.wait_for_timeout(3200)
+        pg.wait_for_timeout(2400)
         ring(pg, ".io-card > .io-col:nth-child(2)")
-        pg.wait_for_timeout(4800)
+        pg.wait_for_timeout(4200)
         ring(pg, None)
-        # Click Opus: Verified Pass (Same Board)
         pg.locator(".try-chip", has_text="Opus: Verified Pass").click()
-        pg.wait_for_timeout(1200)
+        pg.wait_for_timeout(1000)
         ring(pg, ".io-card")
-        hold_until(s, dur + 0.65)
+        hold_until(s, dur + 0.4)
         ring(pg, None)
 
-        # ---- BEAT 03: Switch back to Gemini, Edit rationale live + run python-chess ----
+        # ---- BEAT 02: Switch back to Gemini, Edit rationale live + add Qa1+ ----
         pg.locator(".try-chip", has_text="Gemini: 100% Blunder").click()
-        pg.wait_for_timeout(700)
-        s, dur = mark_beat("03_inline_edit")
+        pg.wait_for_timeout(450)
+        s, dur = mark_beat("02_inline_check")
         pg.locator("a", has_text="Edit rationale live").click()
-        pg.wait_for_timeout(900)
+        pg.wait_for_timeout(650)
         ta = pg.locator(".io-edit-area")
-        cur_txt = ta.input_value()
-        new_txt = cur_txt.rstrip() + " White could also try Qa1+."
-        ta.fill(new_txt)
-        pg.wait_for_timeout(1400)
+        ta.fill(ta.input_value().rstrip() + " White could also try Qa1+.")
+        pg.wait_for_timeout(1100)
         pg.locator("button", has_text="Run python-chess Check").click()
         pg.wait_for_selector(".io-quote .unplayable", timeout=15000)
-        pg.wait_for_timeout(900)
+        pg.wait_for_timeout(600)
         ring(pg, ".io-quote")
-        hold_until(s, dur + 0.65)
+        hold_until(s, dur + 0.45)
         ring(pg, None)
 
-        # ---- BEAT 04: Jump to Verify Board (Compare all 5 judges) ----
+        # ---- BEAT 03: Verify Board + Perturbations ----
         pg.locator("a", has_text="Compare all 5 judges").click()
         pg.wait_for_selector("table.moves", timeout=15000)
-        pg.wait_for_timeout(500)
+        pg.wait_for_timeout(350)
         inject(pg)
-        s, dur = mark_beat("04_verify_board")
+        s, dur = mark_beat("03_verify_board")
         ring(pg, "table.moves")
         pg.wait_for_timeout(3400)
         ring(pg, None)
-        pg.evaluate("window.scrollBy({top: 340, behavior: 'smooth'})")
-        pg.wait_for_timeout(2000)
-        hold_until(s, dur + 0.55)
-
-        # ---- BEAT 05: Perturbation selector (Colours swapped -> With engine continuation) ----
-        pg.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
-        pg.wait_for_timeout(500)
-        s, dur = mark_beat("05_perturbations")
-        # Find condition select
         pg.evaluate("""() => {
             const s = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => o.value === 'mirror'));
-            if (s) s.classList.add('vc-ring');
+            if (s) { s.classList.add('vc-ring'); s.value = 'mirror'; s.dispatchEvent(new Event('change', {bubbles:true})); }
         }""")
-        pg.wait_for_timeout(1400)
-        pg.evaluate("""() => {
-            const s = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => o.value === 'mirror'));
-            if (s) { s.value = 'mirror'; s.dispatchEvent(new Event('change', {bubbles:true})); }
-        }""")
-        pg.wait_for_timeout(3200)
+        pg.wait_for_timeout(2800)
         pg.evaluate("""() => {
             const s = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => o.value === 'pv'));
             if (s) { s.value = 'pv'; s.dispatchEvent(new Event('change', {bubbles:true})); }
         }""")
-        pg.wait_for_timeout(1600)
-        hold_until(s, dur + 0.55)
+        hold_until(s, dur + 0.45)
         ring(pg, None)
 
-        # ---- BEAT 06: Live tools (Load Custom FEN -> play Bb5 live with Stockfish 18 -> BYOK opens automatically!) ----
-        s, dur = mark_beat("06_live_tools")
+        # ---- BEAT 04: Load Custom FEN -> play Bb5 live Stockfish 18 -> BYOK ----
+        s, dur = mark_beat("04_live_tools")
         pg.locator("button.tab-btn", has_text="Load Custom FEN").click()
         pg.wait_for_selector("#load", timeout=10000)
-        pg.evaluate("document.querySelector('.tool-panel')?.scrollIntoView({behavior:'smooth', block:'center'})")
-        pg.wait_for_timeout(700)
-        # Paste classic Ruy Lopez FEN and click Load Board
         pg.locator("#load").fill("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
-        pg.wait_for_timeout(700)
+        pg.wait_for_timeout(500)
         pg.locator("button", has_text="Load Board").click()
         pg.wait_for_selector("[data-sq='f1']", timeout=15000)
-        pg.wait_for_timeout(800)
-        # Play Bb5 on the custom board -> triggers live Stockfish 18 grading and opens BYOK panel automatically!
-        pg.locator("[data-sq='f1']").click()
         pg.wait_for_timeout(500)
+        pg.locator("[data-sq='f1']").click()
+        pg.wait_for_timeout(350)
         pg.locator("[data-sq='b5']").click()
         pg.wait_for_selector(".tool-panel", timeout=30000)
-        pg.wait_for_timeout(800)
+        pg.wait_for_timeout(600)
         pg.evaluate("document.querySelector('.tool-panel')?.scrollIntoView({behavior:'smooth', block:'center'})")
         ring(pg, ".tool-panel")
-        hold_until(s, dur + 0.65)
+        hold_until(s, dur + 0.5)
         ring(pg, None)
 
-        # ---- BEAT 07: Failure Map -> filter Sacrifices -> click a blunder dot ----
+        # ---- BEAT 05: Failure Map (Sacrifice filter) -> Leaderboard ----
         pg.locator(".nav-links a[data-view='map']").click()
         pg.wait_for_selector("#view-map svg", timeout=15000)
-        pg.wait_for_timeout(500)
-        s, dur = mark_beat("07_failure_map")
-        pg.wait_for_timeout(2800)
-        # Filter stratum to sacrifice
+        pg.wait_for_timeout(350)
+        s, dur = mark_beat("05_map_board")
+        pg.wait_for_timeout(1600)
         pg.evaluate("""() => {
             const s = [...document.querySelectorAll('#view-map select')].find(x => [...x.options].some(o => o.value === 'sacrifice'));
             if (s) { s.value = 'sacrifice'; s.dispatchEvent(new Event('change', {bubbles:true})); }
         }""")
-        pg.wait_for_timeout(2800)
-        # Highlight upper-right praised blunders
-        ring(pg, "#view-map svg")
-        hold_until(s, dur + 0.60)
-        ring(pg, None)
-
-        # ---- BEAT 08: Leaderboard -> 4D metrics + curves + open diagnostic fold ----
+        pg.wait_for_timeout(3800)
         pg.locator(".nav-links a[data-view='leaderboard']").click()
         pg.wait_for_selector("#view-leaderboard table", timeout=15000)
-        pg.wait_for_timeout(500)
-        s, dur = mark_beat("08_leaderboard")
-        pg.wait_for_timeout(3200)
-        pg.evaluate("window.scrollBy({top: 430, behavior: 'smooth'})")
-        pg.wait_for_timeout(3400)
-        pg.evaluate("""() => {
-            const det = document.querySelectorAll('#view-leaderboard details')[1];
-            if (det) { det.open = true; det.scrollIntoView({behavior:'smooth', block:'center'}); }
-        }""")
-        hold_until(s, dur + 0.60)
+        pg.wait_for_timeout(2200)
+        pg.evaluate("window.scrollBy({top: 420, behavior: 'smooth'})")
+        hold_until(s, dur + 0.45)
 
-        # ---- BEAT 09: Evaluate & API -> 30-pos sample trace overlay + REST/CLI/MCP ----
+        # ---- BEAT 06: Evaluate & API (30-pos Sample Trace + REST/SDK/MCP) ----
         pg.locator(".nav-links a[data-view='evaluate']").click()
         pg.wait_for_selector("#view-evaluate button", timeout=15000)
-        pg.wait_for_timeout(500)
-        s, dur = mark_beat("09_evaluate_api")
+        pg.wait_for_timeout(350)
+        s, dur = mark_beat("06_evaluate_api")
         pg.locator("button", has_text="Try 30-Position Sample Trace").click()
         pg.wait_for_selector("#custom-banner:not([hidden])", timeout=15000)
-        pg.wait_for_timeout(1200)
+        pg.wait_for_timeout(900)
         ring(pg, "#custom-banner")
-        pg.wait_for_timeout(3400)
+        pg.wait_for_timeout(2800)
         ring(pg, None)
         pg.evaluate("window.scrollBy({top: 520, behavior: 'smooth'})")
-        pg.wait_for_timeout(1400)
+        pg.wait_for_timeout(1000)
         ring(pg, ".api-grid")
-        hold_until(s, dur + 0.65)
+        hold_until(s, dur + 0.45)
         ring(pg, None)
 
-        # ---- BEAT 10: Clean Emerald Outro Card ----
+        # ---- BEAT 07: Clean Emerald Outro ----
         set_pill(pg, "")
         show_card(
             pg,
@@ -438,40 +363,34 @@ def record_video():
             "Live System · REST API · Python SDK & CLI · MCP Server",
             "stevenkaseiyo-verichess.hf.space  ·  github.com/WuizaKaseiyo/verichess",
         )
-        s, dur = mark_beat("10_outro")
-        set_pill(pg, "")
-        hold_until(s, dur + 1.4)
+        s, dur = mark_beat("07_outro")
+        hold_until(s, dur + 1.1)
 
         video_path = pg.video.path()
         pg.close()
         ctx.close()
         browser.close()
 
-    with open(VID / "timeline.json", "w") as f:
-        json.dump(timeline, f, indent=2)
-    print(f"Recorded raw video: {video_path} ({len(timeline)} beats)")
     return pathlib.Path(video_path), timeline
 
 
 def fmt_ts(sec: float, vtt=False) -> str:
     ms = int(round(sec * 1000))
-    h = ms // 3600000
-    m = (ms % 3600000) // 60000
-    s = (ms % 60000) // 1000
-    rem = ms % 1000
-    sep = "." if vtt else ","
-    return f"{h:02d}:{m:02d}:{s:02d}{sep}{rem:03d}"
+    h, m, s, rem = ms // 3600000, (ms % 3600000) // 60000, (ms % 60000) // 1000, ms % 1000
+    return f"{h:02d}:{m:02d}:{s:02d}{'.' if vtt else ','}{rem:03d}"
 
 
-def write_subtitles(timeline):
-    srt_lines = []
-    vtt_lines = ["WEBVTT", ""]
+def build_outputs(raw_webm: pathlib.Path, timeline):
+    trim = max(0.0, timeline[0]["start"] - 0.12)
+    shifted = [{**it, "start": round(max(0.0, it["start"] - trim), 3)} for it in timeline]
+    (VID / "timeline.json").write_text(json.dumps(shifted, indent=2))
+
+    # Compact 1-line subtitle cues (max ~9 words per cue so CC never covers the UI!)
+    srt_lines, vtt_lines = [], ["WEBVTT", ""]
     idx = 1
-    for item in timeline:
-        # Split long sentences cleanly into ~2 subtitle chunks for comfortable reading
+    for item in shifted:
         words = item["text"].split()
-        max_words = 14
-        chunks = [" ".join(words[i:i + max_words]) for i in range(0, len(words), max_words)]
+        chunks = [" ".join(words[i:i + 9]) for i in range(0, len(words), 9)]
         total_chars = sum(len(c) for c in chunks)
         cur = item["start"]
         for c in chunks:
@@ -483,42 +402,41 @@ def write_subtitles(timeline):
             idx += 1
     (VID / "VeriChess-demo.srt").write_text("\n".join(srt_lines))
     (DOCS_ASSETS / "verichess-demo.vtt").write_text("\n".join(vtt_lines))
-    print("Wrote SRT and VTT subtitles.")
 
-
-def mux_video(raw_webm: pathlib.Path, timeline):
     out_mp4 = VID / "VeriChess-demo.mp4"
-    inputs = ["-i", str(raw_webm)]
-    filter_parts = []
-    mix_labels = []
-    for idx, item in enumerate(timeline, start=1):
+    inputs = ["-ss", f"{trim:.3f}", "-i", str(raw_webm)]
+    filter_parts, mix_labels = [], []
+    for i, item in enumerate(shifted, start=1):
         mp3 = AUDIO / f"{item['id']}.mp3"
         inputs.extend(["-i", str(mp3)])
         delay_ms = max(0, int(round(item["start"] * 1000)))
-        filter_parts.append(f"[{idx}:a]adelay={delay_ms}|{delay_ms},volume=1.15[a{idx}]")
-        mix_labels.append(f"[a{idx}]")
+        filter_parts.append(f"[{i}:a]adelay={delay_ms}|{delay_ms},volume=1.15[a{i}]")
+        mix_labels.append(f"[a{i}]")
 
-    filter_complex = ";".join(filter_parts) + f";{''.join(mix_labels)}amix=inputs={len(timeline)}:normalize=0:dropout_transition=0[aout]"
-    cmd = [
-        FFMPEG, "-y",
-        *inputs,
-        "-filter_complex", filter_complex,
-        "-map", "0:v:0",
-        "-map", "[aout]",
-        "-c:v", "libx264",
-        "-preset", "medium",
-        "-crf", "22",
-        "-pix_fmt", "yuv420p",
-        "-r", "30",
-        "-c:a", "aac",
-        "-b:a", "160k",
-        "-movflags", "+faststart",
-        "-shortest",
-        str(out_mp4),
-    ]
-    print("Muxing 1080p MP4 with synchronized narration...")
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    fc = (
+        "[0:v]scale=1920:1080:flags=lanczos[vout];"
+        + ";".join(filter_parts)
+        + f";{''.join(mix_labels)}amix=inputs={len(shifted)}:normalize=0:dropout_transition=0[aout]"
+    )
+    subprocess.run(
+        [
+            FFMPEG, "-y", *inputs,
+            "-filter_complex", fc,
+            "-map", "[vout]", "-map", "[aout]",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "22",
+            "-pix_fmt", "yuv420p", "-r", "30",
+            "-c:a", "aac", "-b:a", "160k",
+            "-movflags", "+faststart", "-shortest",
+            str(out_mp4),
+        ],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+    )
     shutil.copy2(out_mp4, DOCS_ASSETS / "verichess-demo.mp4")
+    # Extract crisp Overview poster at t=4.5s
+    subprocess.run(
+        [FFMPEG, "-y", "-ss", "4.5", "-i", str(out_mp4), "-frames:v", "1", "-q:v", "2", str(DOCS_ASSETS / "video-poster.jpg")],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
     dur = ffprobe_duration(out_mp4)
     size_mb = out_mp4.stat().st_size / (1024 * 1024)
     print(f"DONE: {out_mp4} ({dur:.1f}s, {size_mb:.2f} MB)")
@@ -527,8 +445,7 @@ def mux_video(raw_webm: pathlib.Path, timeline):
 def main():
     asyncio.run(generate_audio())
     raw_webm, timeline = record_video()
-    write_subtitles(timeline)
-    mux_video(raw_webm, timeline)
+    build_outputs(raw_webm, timeline)
 
 
 if __name__ == "__main__":
