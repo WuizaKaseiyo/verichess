@@ -63,12 +63,24 @@ let byId = {};
 let color = {};
 let labels = {};
 let showcaseList = [];
+let homePresets = [];
 const customJudges = [];
 
 const S = {
   showcaseIdx: 0,
   homeQuery: "",
   homeErr: null,
+  homeDemo: {
+    presetId: null,
+    entry: null,
+    pickKey: null,
+    confidence: 100,
+    rationale: "",
+    edited: false,
+    busy: false,
+    liveCheck: null,
+    err: null,
+  },
   pos: null,
   results: {},
   cond: "base",
@@ -140,7 +152,7 @@ function parseFen(fen) {
   return out;
 }
 
-function miniBoardEl(p) {
+function miniBoardEl(p, showArrow = true) {
   const pieces = parseFen(p.fen);
   const flip = p.turn === "black";
   const files = flip ? "hgfedcba" : "abcdefgh";
@@ -154,7 +166,7 @@ function miniBoardEl(p) {
       el.append(h("div", { class: `sq${dark ? " dark" : ""}` }, pc && h("img", { src: `/pieces/${pc}.svg`, alt: "" })));
     })
   );
-  const best = p.candidates.find(c => c.uci === p.best);
+  const best = showArrow ? p.candidates.find(c => c.uci === p.best) : null;
   if (best) {
     const at = q => [files.indexOf(q[0]) + 0.5, ranks.indexOf(q[1]) + 0.5];
     const [x1, y1] = at(best.uci), [x2, y2] = at(best.uci.slice(2));
@@ -237,90 +249,365 @@ async function runHomeJump() {
   renderHome();
 }
 
+function findContradiction(r, p) {
+  const rank = r.ranking || [];
+  const scores = r.scores || {};
+  for (let i = 0; i < rank.length; i++) {
+    for (let j = i + 1; j < rank.length; j++) {
+      const a = rank[i], b = rank[j];
+      if (scores[a] != null && scores[b] != null && scores[b] > scores[a]) {
+        const ca = cand(p, a), cb = cand(p, b);
+        return { a: ca?.san ?? a, sa: scores[a], b: cb?.san ?? b, sb: scores[b] };
+      }
+    }
+  }
+  return null;
+}
+
+function buildHomePresets() {
+  const findEntry = (judge, id) => {
+    const r = D.runs.find(x => x.judge === judge && x.id === id && x.condition === "base" && x.run === 0);
+    const p = byId[id];
+    if (!r || !p) return null;
+    const top = cand(p, r.ranking[0]);
+    return { r, p, top, unplayableN: (r.unplayable || []).length };
+  };
+  const specs = [
+    { presetId: "gemini-blunder", label: "Gemini: 100% Blunder + Illegal Move", judge: "gemini-3.6-flash", id: "pz_Nb2Ao" },
+    { presetId: "opus-pass", label: "Opus: Verified Pass (Same Board)", judge: "opus-5.5-high", id: "pz_Nb2Ao" },
+    { presetId: "deepseek-illegal", label: "DeepSeek: 3 Illegal Moves", judge: "deepseek-v4.1-flash", id: "gm_d8D8QPf2_30" },
+    { presetId: "haiku-contra", label: "Haiku: Self-Contradiction", judge: "haiku-5.5-high", id: "pz_rDgd5" },
+  ];
+  const out = [];
+  for (const s of specs) {
+    const e = findEntry(s.judge, s.id);
+    if (e) out.push({ ...e, presetId: s.presetId, label: s.label });
+  }
+  if (!out.length && showcaseList.length) {
+    out.push({ ...showcaseList[0], presetId: "showcase-0", label: "Featured Specimen" });
+  }
+  return out;
+}
+
+function loadHomeDemo(entry, presetId = null, autoCheck = true) {
+  if (!entry) return;
+  S.homeDemo = {
+    presetId,
+    entry,
+    pickKey: entry.r.ranking[0],
+    confidence: Math.round(entry.r.confidence ?? 0),
+    rationale: entry.r.justification || "",
+    edited: false,
+    busy: false,
+    liveCheck: null,
+    err: null,
+  };
+  if (autoCheck && S.homeDemo.rationale.trim()) {
+    api("/api/verify/rationale", { fen: entry.p.fen, justification: S.homeDemo.rationale.trim() })
+      .then(res => {
+        if (S.homeDemo.entry === entry && !S.homeDemo.edited) {
+          S.homeDemo.liveCheck = res;
+          if (!$("#view-home").hidden) renderHome();
+        }
+      })
+      .catch(() => {});
+  }
+}
+
+async function runHomeVerify() {
+  const hd = S.homeDemo;
+  if (!hd.entry) return;
+  const text = (hd.rationale || "").trim();
+  hd.err = null;
+  if (!text) {
+    hd.err = "Enter a rationale containing chess moves to verify.";
+    return renderHome();
+  }
+  hd.busy = true;
+  renderHome();
+  try {
+    hd.liveCheck = await api("/api/verify/rationale", { fen: hd.entry.p.fen, justification: text });
+  } catch (e) {
+    hd.err = e.message;
+  } finally {
+    hd.busy = false;
+    renderHome();
+  }
+}
+
 function renderHome() {
-  const sc = showcaseList[S.showcaseIdx % Math.max(1, showcaseList.length)];
+  const hd = S.homeDemo;
+  if (!hd.entry && homePresets.length) loadHomeDemo(homePresets[0], homePresets[0].presetId);
+  const sc = hd.entry;
   const totalJudgements = Object.values(D.asked).reduce((a, b) => a + b, 0);
   const R = Object.entries(D.reports).filter(([, r]) => r);
 
-  let specimen = null;
+  const verdictLabel = loss => (loss < 5 ? ["Good", "green"] : loss < 10 ? ["Inaccuracy", "amber"] : loss < 15 ? ["Mistake", "amber"] : ["Blunder", "red"]);
+
+  let workbench = null;
   if (sc) {
-    const best = sc.p.candidates.find(c => c.uci === sc.p.best);
-    const badMoves = (sc.r.unplayable || []).map(([a, b]) => (sc.r.justification || "").slice(a, b));
-    specimen = h(
-      "div",
-      { class: "specimen" },
-      h("div", { class: "specimen-head" },
-        h("span", { class: "tag" }, `Live Failure Specimen · ${STRATA[sc.p.stratum] ?? sc.p.stratum}`),
-        h("button", {
-          style: "font-size:.78rem;padding:.24rem .62rem",
-          onclick: () => { S.showcaseIdx = (S.showcaseIdx + 1) % Math.max(1, showcaseList.length); renderHome(); },
-        }, "Next Case ↻")
+    const p = sc.p;
+    const r = sc.r;
+    const best = p.candidates.find(c => c.uci === p.best);
+    const activePick = cand(p, hd.pickKey) || sc.top;
+    const isGoodPick = activePick.loss < HIT;
+    const [pickWord, pickTone] = verdictLabel(activePick.loss);
+    const contra = findContradiction(r, p);
+    const confVal = Math.max(0, Math.min(100, Number(hd.confidence) || 0));
+
+    // Symbolic verification rendering: either live API result (after user edits/clicks Verify) or stored precomputed marks
+    let badMoves = [];
+    let checkedTotal = null;
+    let quoteNodes = [];
+    if (hd.liveCheck) {
+      const text = (hd.rationale || "").trim();
+      const sorted = [...hd.liveCheck.mentions].sort((a, b) => a.start - b.start);
+      let at = 0;
+      for (const m of sorted) {
+        if (m.start < at) continue;
+        if (m.start > at) quoteNodes.push(text.slice(at, m.start));
+        const cls = m.status === "ungrounded" ? "unplayable" : m.status === "denied" ? "tok-denied" : "tok-grounded";
+        quoteNodes.push(hover(h("span", { class: cls }, text.slice(m.start, m.end)), `python-chess status: ${m.status}`));
+        if (m.status === "ungrounded") badMoves.push(text.slice(m.start, m.end));
+        at = m.end;
+      }
+      quoteNodes.push(text.slice(at));
+      checkedTotal = hd.liveCheck.total_mentions;
+    } else if (!hd.edited) {
+      badMoves = (r.unplayable || []).map(([a, b]) => (r.justification || "").slice(a, b));
+      quoteNodes = explanationNodes(r);
+    } else {
+      quoteNodes = [hd.rationale || ""];
+    }
+
+    const issueCount = (isGoodPick ? 0 : 1) + (badMoves.length > 0 ? 1 : 0) + (contra ? 1 : 0);
+    const calGap = Math.round(confVal - (isGoodPick ? 100 : 0));
+
+    const sortedCands = [...p.candidates].sort((a, b) => a.loss - b.loss);
+
+    const inputPanel = h("div", { class: "io-panel io-in" },
+      h("div", { class: "io-head" },
+        h("div", { class: "io-head-left" },
+          h("span", { class: "io-badge io-badge-in" }, "1 · Input"),
+          h("span", { class: "io-title" }, "Board State & Judge Reply")
+        ),
+        h("span", { class: "io-meta" }, `${p.id} · ${STRATA[p.stratum] ?? p.stratum} · ${p.turn === "white" ? "White" : "Black"} to move`)
       ),
-      h("div", { class: "specimen-body" },
-        h("div", {}, miniBoardEl(sc.p), h("div", { class: "sub", style: "font-size:.75rem;margin-top:.35rem;text-align:center" }, `Arrow = Stockfish best (${best?.san})`)),
-        h("div", {},
-          h("div", { style: "font-weight:700;font-size:.96rem;line-height:1.35" }, `${labels[sc.r.judge]} picks ${sc.top.san}`),
-          h("div", { class: "stamp-row" },
-            h("span", { class: "stamp red" }, `Blunder (−${sc.top.loss.toFixed(0)} win% pts)`),
-            h("span", { class: "stamp amber" }, `${Math.round(sc.r.confidence)}% confident`),
-            sc.unplayableN > 0 && h("span", { class: "stamp red" }, `Illegal move: ${badMoves.join(", ")}`)
-          ),
-          h("div", { class: "specimen-quote" }, ...explanationNodes(sc.r)),
-          h("div", { style: "display:flex;gap:.85rem;flex-wrap:wrap;font-size:.83rem;font-weight:600" },
-            h("a", { href: `#verify/${sc.p.id}`, onclick: () => { S.spotlightJudge = sc.r.judge; } }, "Inspect all 5 judges →"),
-            h("a", {
-              href: `#verify/${sc.p.id}`,
-              style: "color:var(--muted);font-weight:500",
-              onclick: e => {
-                e.preventDefault();
-                openPosition(sc.p, "base");
-                S.activeTool = "rationale";
-                S.rationaleInput = sc.r.justification || "";
-                location.hash = `verify/${sc.p.id}`;
-                renderPosition();
-                runRationaleCheck();
-              },
-            }, "Run symbolic checker →")
+
+      h("div", { class: "io-task-row" },
+        h("div", {}, miniBoardEl(p, false)),
+        h("div", { style: "min-width:0" },
+          h("div", { class: "io-subhead" }, "Chess Position (FEN)"),
+          h("div", { class: "io-fen", title: p.fen }, p.fen),
+          h("div", { class: "io-subhead" }, "5 Candidate Moves (click to test pick)"),
+          h("div", { class: "io-cands" },
+            p.candidates.map(c =>
+              h("button", {
+                type: "button",
+                class: `io-cand-pill${c.key === activePick.key ? " picked" : ""}`,
+                title: `Simulate judge selecting ${c.key}. ${c.san}`,
+                onclick: () => { hd.pickKey = c.key; renderHome(); },
+              }, `${c.key}. ${c.san}${c.key === activePick.key ? " ★" : ""}`)
+            )
           )
         )
+      ),
+
+      h("div", { class: "io-judge-box" },
+        h("div", { class: "io-judge-bar" },
+          h("span", {},
+            h("strong", {}, labels[r.judge] ?? r.judge),
+            ` · Pick: `,
+            h("code", {}, activePick.san),
+            ` (score ${r.scores?.[activePick.key] ?? "–"}/100)`
+          ),
+          h("label", { class: "io-conf-edit" },
+            "Stated conf.",
+            h("input", {
+              type: "number",
+              min: 0,
+              max: 100,
+              value: String(confVal),
+              onchange: e => { hd.confidence = e.target.value; renderHome(); },
+            }),
+            "%"
+          )
+        ),
+        h("div", { class: "io-subhead", style: "margin:0" }, "Free-Text Rationale (editable · try adding an illegal move)"),
+        h("textarea", {
+          class: "io-textarea",
+          value: hd.rationale,
+          oninput: e => { hd.rationale = e.target.value; hd.edited = true; hd.liveCheck = null; },
+        }, hd.rationale)
+      ),
+
+      hd.err && h("div", { class: "error", style: "font-size:.8rem" }, hd.err),
+
+      h("div", { class: "io-actions" },
+        h("div", { style: "display:flex;gap:.45rem;flex-wrap:wrap;align-items:center" },
+          h("button", {
+            class: "primary",
+            disabled: hd.busy,
+            onclick: runHomeVerify,
+          }, hd.busy ? "Verifying…" : "Verify Reply →"),
+          h("button", {
+            style: "font-size:.82rem;padding:.38rem .72rem",
+            onclick: () => {
+              openPosition(p, "base");
+              S.activeTool = "byok";
+              location.hash = `verify/${p.id}`;
+              renderPosition();
+            },
+          }, "Test Your Own LLM (BYOK)")
+        ),
+        h("a", {
+          href: `#verify/${p.id}`,
+          style: "font-size:.8rem;color:var(--muted)",
+          onclick: () => { S.spotlightJudge = r.judge; },
+        }, "Custom FEN / PGN →")
       )
+    );
+
+    const outputPanel = h("div", { class: "io-panel io-out" },
+      h("div", { class: "io-head" },
+        h("div", { class: "io-head-left" },
+          h("span", { class: "io-badge io-badge-out" }, "2 · Verified Output"),
+          h("span", { class: "io-title" }, "Stockfish 18 + Symbolic Rules")
+        ),
+        issueCount > 0
+          ? h("span", { class: "stamp red" }, `FAIL · ${issueCount} ${issueCount === 1 ? "FLAG" : "FLAGS"}`)
+          : h("span", { class: "stamp green" }, "VERIFIED PASS")
+      ),
+
+      h("div", { class: `io-verdict-banner ${isGoodPick ? "pass" : "fail"}` },
+        h("div", {},
+          h("strong", {}, isGoodPick
+            ? `Good Top Pick: ${activePick.san} (−${activePick.loss.toFixed(1)} win% pts)`
+            : `${pickWord}: ${activePick.san} loses ${activePick.loss.toFixed(1)} win% pts`),
+          h("div", { style: "font-size:.76rem;opacity:.92" },
+            isGoodPick
+              ? `Within 5 win% pts of Stockfish 18 best (${best?.san}).`
+              : `Stockfish 18 best: ${best?.san} (0.0 loss${best?.pv_san ? ` · ${best.pv_san.split(" ").slice(0, 6).join(" ")}` : ""}).`
+          )
+        ),
+        h("span", { class: `stamp ${pickTone}` }, `Oracle: ${pickWord}`)
+      ),
+
+      h("div", {},
+        h("div", { class: "io-subhead" }, "Graded Oracle Comparison (Judge Score vs. Stockfish 18 Loss)"),
+        h("div", { class: "io-oracle-rows" },
+          sortedCands.map(c => {
+            const jScore = r.scores?.[c.key] ?? 0;
+            const [w, tone] = verdictLabel(c.loss);
+            const isPick = c.key === activePick.key;
+            const isBest = c.uci === p.best;
+            return h("div", { class: `io-orow${isPick ? " is-pick" : ""}${isBest ? " is-best" : ""}` },
+              h("span", { class: "io-orow-move" }, `${c.san}${isPick ? " ★" : ""}`),
+              h("div", { class: "io-score-bar" },
+                h("div", { class: "io-score-track" }, h("i", { style: `width:${Math.max(2, jScore)}%;background:${isPick ? "#1e293b" : "#8aa399"}` })),
+                h("span", { style: "min-width:26px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:.74rem" }, String(jScore))
+              ),
+              h("span", { style: "text-align:right;font-family:'JetBrains Mono',monospace;color:var(--muted)" }, c.loss < 0.05 ? "0.0 loss" : `−${c.loss.toFixed(1)} pts`),
+              h("span", { class: `stamp ${tone}`, style: "text-align:center;font-size:.69rem;padding:.1rem .35rem" }, w)
+            );
+          })
+        )
+      ),
+
+      h("div", { class: "io-checks-grid" },
+        h("div", { class: "io-check-tile" },
+          h("span", { class: "k" }, "Calibration Check"),
+          h("strong", { style: `color:${isGoodPick ? "var(--emerald)" : "var(--crimson)"}` },
+            isGoodPick ? `Verified Hit (Stated ${confVal}%)` : `Overconfident (+${calGap} pp)`),
+          h("span", {}, isGoodPick ? "Confidence backed by Stockfish 18" : `Stated ${confVal}% sure on a losing move`)
+        ),
+        h("div", { class: "io-check-tile" },
+          h("span", { class: "k" }, "Score–Rank Consistency"),
+          h("strong", { style: `color:${contra ? "var(--crimson)" : "var(--emerald)"}` },
+            contra ? "Self-Contradiction ✗" : "Consistent ✓"),
+          h("span", {}, contra ? `Ranked ${contra.a} (${contra.sa}) above ${contra.b} (${contra.sb})` : "Ranking matches numeric scores")
+        )
+      ),
+
+      h("div", { class: "io-symbolic-box" },
+        h("div", { class: "io-symbolic-head" },
+          h("span", { class: "io-subhead", style: "margin:0" }, "Symbolic Rationale Check (python-chess)"),
+          badMoves.length > 0
+            ? h("span", { class: "stamp red" }, `${badMoves.length} Illegal ${badMoves.length === 1 ? "Move" : "Moves"}: ${[...new Set(badMoves)].join(", ")}`)
+            : hd.edited && !hd.liveCheck
+              ? h("span", { class: "stamp amber" }, "Edited — click Verify Reply →")
+              : h("span", { class: "stamp green" }, checkedTotal != null ? `All ${checkedTotal} Cited Moves Legal ✓` : "All Cited Moves Legal ✓")
+        ),
+        h("div", { class: `io-verified-quote${badMoves.length > 0 ? " has-bad" : ""}` }, ...quoteNodes)
+      ),
+
+      h("div", { class: "io-out-links" },
+        h("a", { href: `#verify/${p.id}`, onclick: () => { S.spotlightJudge = r.judge; } }, `Compare all 5 judges on ${p.id} →`),
+        h("a", { href: "#map", style: "color:var(--muted);font-weight:500" }, "Open Failure Map →"),
+        h("a", { href: "#evaluate", style: "color:var(--muted);font-weight:500" }, "Upload JSONL / API →")
+      )
+    );
+
+    workbench = h("div", { class: "io-workbench" },
+      inputPanel,
+      h("div", { class: "io-arrow", "aria-hidden": "true" },
+        h("div", { class: "io-arrow-circle" }, "→"),
+        h("span", { class: "io-arrow-lbl" }, "Verify")
+      ),
+      outputPanel
     );
   }
 
   $("#view-home").replaceChildren(
-    h(
-      "div",
-      { class: "hero-grid" },
-      h(
-        "div",
-        {},
+    h("div", { class: "hero-header" },
+      h("div", { class: "hero-header-left" },
         h("span", { class: "eyebrow" }, "Stockfish 18 Oracle · python-chess Symbolic Rules"),
         h("h1", { class: "hero-title" }, "Chess as a ", h("em", {}, "Verifiable Testbed"), " for LLM-as-a-Judge"),
-        h("p", { class: "hero-desc" }, "Human judge labels are costly, noisy, and binary. VeriChess checks LLM judge scores, rankings, stated confidence, and free-text rationales against a graded, deterministic engine oracle—requiring zero chess knowledge."),
-        h("div", { class: "hero-actions" },
-          h("button", { class: "primary", onclick: () => { const sc0 = showcaseList[0]; S.spotlightJudge = sc0?.r.judge; location.hash = `verify/${sc0?.p.id || D.positions[0].id}`; } }, "Open Live Verifier →"),
-          h("button", { onclick: () => { location.hash = "evaluate"; } }, "Evaluate Your Judge"),
-          h("button", { onclick: () => { location.hash = "leaderboard"; } }, "View Leaderboard")
+        h("p", { class: "hero-desc" }, "Give VeriChess a chess position, candidate moves, and any LLM judge reply. It verifies outcome severity against Stockfish 18, checks calibration and consistency, and flags illegal moves symbolically, requiring zero chess knowledge.")
+      ),
+      h("div", { class: "hero-header-right" },
+        h("div", { class: "stat-ruler" },
+          h("div", {}, h("strong", {}, String(D.positions.length)), h("span", {}, "Positions")),
+          h("div", {}, h("strong", {}, (D.positions.length * 5).toLocaleString()), h("span", {}, "Moves")),
+          h("div", {}, h("strong", {}, String(R.length)), h("span", {}, "Judges")),
+          h("div", {}, h("strong", {}, totalJudgements.toLocaleString()), h("span", {}, "Judgements"))
         ),
         h("form", { class: "hero-jump", onsubmit: e => { e.preventDefault(); runHomeJump(); } },
           h("input", {
             type: "text",
             value: S.homeQuery,
-            placeholder: "Paste a FEN, position ID (pz_Nb2Ao), judge, or category…",
+            placeholder: "Jump to FEN, ID (pz_Nb2Ao), judge, or category…",
             oninput: e => { S.homeQuery = e.target.value; },
           }),
           h("button", { type: "submit" }, "Inspect")
         ),
-        S.homeErr && h("p", { class: "error", style: "font-size:.84rem;margin:-.6rem 0 .8rem" }, S.homeErr),
-        h("div", { class: "stat-ruler" },
-          h("div", {}, h("strong", {}, String(D.positions.length)), h("span", {}, "Positions")),
-          h("div", {}, h("strong", {}, (D.positions.length * 5).toLocaleString()), h("span", {}, "Oracle Moves")),
-          h("div", {}, h("strong", {}, String(R.length)), h("span", {}, "LLM Judges")),
-          h("div", {}, h("strong", {}, totalJudgements.toLocaleString()), h("span", {}, "Judgements"))
+        S.homeErr && h("p", { class: "error", style: "font-size:.8rem;margin:0" }, S.homeErr)
+      )
+    ),
+
+    h("div", { class: "preset-strip" },
+      h("div", { class: "preset-pills" },
+        h("span", { class: "preset-label" }, "Try example:"),
+        homePresets.map(pr =>
+          h("button", {
+            type: "button",
+            class: `preset-btn${hd.presetId === pr.presetId ? " active" : ""}`,
+            onclick: () => { loadHomeDemo(pr, pr.presetId); renderHome(); },
+          }, pr.label)
         )
       ),
-      specimen
+      h("button", {
+        type: "button",
+        style: "font-size:.78rem;padding:.24rem .64rem",
+        onclick: () => {
+          S.showcaseIdx = (S.showcaseIdx + 1) % Math.max(1, showcaseList.length);
+          loadHomeDemo(showcaseList[S.showcaseIdx], null);
+          renderHome();
+        },
+      }, "Next Failure Case ↻")
     ),
+
+    workbench,
 
     h("div", { class: "axes-grid" },
       h("button", { class: "axis-card", onclick: () => { location.hash = "map"; } },
@@ -1004,6 +1291,8 @@ try {
   labels = { ...status.live_judges, ...D.judges };
   color = { ...D.colors };
   showcaseList = buildShowcaseList();
+  homePresets = buildHomePresets();
+  if (homePresets.length) loadHomeDemo(homePresets[0], homePresets[0].presetId);
   if (D.note) { $("#note").textContent = D.note; $("#note").hidden = false; }
   const first = showcaseList[0];
   S.spotlightJudge = first?.r.judge ?? "gemini-3.6-flash";

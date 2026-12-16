@@ -35,7 +35,7 @@
 
 Every aggregate metric in VeriChess connects directly to the board state, Stockfish 18 refutation, and raw JSON reply behind it:
 
-1. **Overview** — Plain-English landing page with a rotatable *Live Failure Specimen* card (e.g., Gemini 3.6 Flash's 100%-confident blunder `Qxe5+` losing 95 win-percentage points while citing illegal move `Kh6`), direct FEN/ID lookup, a four-axis verification strip, and a five-judge snapshot table.
+1. **Overview** — Interactive **1 · Input → 2 · Verified Output** verification workbench with one-click example presets (*Gemini 100% Blunder + Illegal Move*, *Opus Verified Pass*, *DeepSeek 3 Illegal Moves*, *Haiku Self-Contradiction*), editable free-text rationale checking, Stockfish 18 graded comparison bars, direct FEN/ID lookup, and a live five-judge snapshot table.
 2. **Verify Board** — Interactive chessboard beside all five judges' 0–100 scores and Stockfish 18's ground-truth win-loss bars, with worst failures spotlighted first. Includes live tools for **Symbolic Rationale Checking** (`python-chess`), **Stateless BYOK Live Model Testing**, and **Custom FEN/PGN Grading** via live Stockfish 18.
 3. **Failure Map** — Plots all 7,475+ scored moves by Stockfish win-percentage loss against judge score, isolating *praised blunders* (&ge;70) and *missed good moves* (&le;40) in shaded corners. Click any dot to open its board and raw reply.
 4. **Leaderboard** — Reports all four verification dimensions with 95% bootstrap intervals alongside reference yardsticks, blunder-severity and calibration curves, and collapsible breakdowns for rationales, rerun-floor perturbations, board-reading probes, engine continuations, and oracle stability.
@@ -102,7 +102,7 @@ from verichess import VeriChessClient
 client = VeriChessClient("https://stevenkaseiyo-verichess.hf.space")
 res = client.verify_rationale(
     fen="6k1/3R2pp/p4p2/1p2p3/4P3/1P3P2/P1r3PP/3Q2K1 w - - 0 36",
-    text="Qxe5+ checks the king and after 36...Kh6 White wins.",
+    justification="Qxe5+ checks the king and after 36...Kh6 White wins.",
 )
 print(res["ungrounded_moves"])  # ['Kh6']
 ```
