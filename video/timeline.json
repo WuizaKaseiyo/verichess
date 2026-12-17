@@ -7,37 +7,37 @@
   },
   {
     "id": "02_inline_check",
-    "start": 15.452,
+    "start": 15.463,
     "dur": 8.688,
     "text": "Click Edit rationale live to verify any explanation in place. Adding an impossible move like Queen to a1 immediately underlines it in red."
   },
   {
     "id": "03_verify_board",
-    "start": 25.009,
+    "start": 25.021,
     "dur": 9.312,
     "text": "Open Verify Board to compare all five judges beside Stockfish 18's ground truth, and switch conditions like Colours swapped or Engine continuation to check stability."
   },
   {
     "id": "04_live_tools",
-    "start": 34.774,
+    "start": 34.791,
     "dur": 10.176,
     "text": "Use Load Custom FEN to grade any board live with Stockfish 18, here playing Bishop to b5, then test any external LLM on the spot with your own browser-only API key."
   },
   {
     "id": "05_map_board",
-    "start": 46.124,
+    "start": 45.917,
     "dur": 11.664,
     "text": "Failure Map plots over seven thousand scored moves so you can filter sacrifices and isolate praised blunders, while Leaderboard reports four-dimensional metrics, calibration curves, and rerun-floor diagnostics."
   },
   {
     "id": "06_evaluate_api",
-    "start": 58.651,
+    "start": 58.445,
     "dur": 11.736,
     "text": "In Evaluate and API, upload a JSONL trace or load our thirty-position sample to overlay a new judge across every view, or integrate via REST, CLI, Python SDK, and MCP."
   },
   {
     "id": "07_outro",
-    "start": 70.845,
+    "start": 70.648,
     "dur": 5.448,
     "text": "Try VeriChess live on Hugging Face Spaces, or explore the code and data on GitHub."
   }

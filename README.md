@@ -37,7 +37,7 @@ Every aggregate metric in VeriChess connects directly to the board state, Stockf
 
 1. **Overview** — Interactive **1 · Input → 2 · Verified Output** verification workbench with one-click example presets (*Gemini 100% Blunder + Illegal Move*, *Opus Verified Pass*, *DeepSeek 3 Illegal Moves*, *Haiku Self-Contradiction*), editable free-text rationale checking, Stockfish 18 graded comparison bars, direct FEN/ID lookup, and a live five-judge snapshot table.
 2. **Verify Board** — Interactive chessboard beside all five judges' 0–100 scores and Stockfish 18's ground-truth win-loss bars, with worst failures spotlighted first. Includes live tools for **Symbolic Rationale Checking** (`python-chess`), **Stateless BYOK Live Model Testing**, and **Custom FEN/PGN Grading** via live Stockfish 18.
-3. **Failure Map** — Plots all 7,475+ scored moves by Stockfish win-percentage loss against judge score, isolating *praised blunders* (&ge;70) and *missed good moves* (&le;40) in shaded corners. Click any dot to open its board and raw reply.
+3. **Failure Map** — Plots all 7,475 scored moves on the first standard run by Stockfish win-percentage loss against judge score, isolating *praised blunders* (&ge;70) and *missed best moves* (&le;40) in shaded corners and split side lists. Click any dot to open its board and raw reply.
 4. **Leaderboard** — Reports all four verification dimensions with 95% bootstrap intervals alongside reference yardsticks, blunder-severity and calibration curves, and collapsible breakdowns for rationales, rerun-floor perturbations, board-reading probes, engine continuations, and oracle stability.
 5. **Evaluate & API** — Drag-and-drop custom JSONL trace verification (with a one-click 30-position sample trace) plus copyable `curl`, Python SDK, CLI, and stdio MCP configurations.
 
@@ -60,7 +60,7 @@ Every aggregate metric in VeriChess connects directly to the board state, Stockf
 Key takeaways:
 - **Equal confidence hides unequal reliability**: Sonnet 5.5 and DeepSeek V4.1 Flash state identical 85% confidence yet differ by 12 accuracy points (78% vs. 66%).
 - **Symbolic verification catches unfaithful rationales**: 2.7%–9.7% of standard replies cite moves that cannot legally be played (38 ungrounded mentions across 300 positions for Gemini 3.6 Flash).
-- **Rerun noise must be verified before claiming bias**: For four of five judges, order, notation, and colour perturbations shift top choices no more than identical reruns (13 of 15 paired excess intervals span zero).
+- **Rerun noise must be verified before claiming bias**: For four of five judges, order, notation, and colour perturbations shift top choices no more than identical reruns (12 of 15 paired excess intervals span zero; only Gemini clears zero positively while DeepSeek's order excess is significantly negative).
 
 ---
 

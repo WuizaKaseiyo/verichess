@@ -97,14 +97,13 @@ def ffprobe_duration(path: pathlib.Path) -> float:
 
 
 async def generate_audio():
-    for old in AUDIO.glob("*.mp3"):
-        old.unlink()
-    print(f"Generating crisp British neural voiceover ({VOICE}, {RATE})...")
+    print(f"Checking/generating crisp British neural voiceover ({VOICE}, {RATE})...")
     total = 0.0
     for b in BEATS:
         mp3 = AUDIO / f"{b['id']}.mp3"
-        comm = edge_tts.Communicate(b["text"], VOICE, rate=RATE)
-        await comm.save(str(mp3))
+        if not mp3.exists():
+            comm = edge_tts.Communicate(b["text"], VOICE, rate=RATE)
+            await comm.save(str(mp3))
         b["dur"] = ffprobe_duration(mp3)
         total += b["dur"]
         print(f"  {b['id']}: {b['dur']:.2f}s")
@@ -258,22 +257,22 @@ def record_video():
         ring(pg, ".io-card > .io-col:nth-child(2)")
         pg.wait_for_timeout(4200)
         ring(pg, None)
-        pg.locator(".try-chip", has_text="Opus: Verified Pass").click()
+        pg.locator(".try-chip", has_text="Opus: pass").click()
         pg.wait_for_timeout(1000)
         ring(pg, ".io-card")
         hold_until(s, dur + 0.4)
         ring(pg, None)
 
-        # ---- BEAT 02: Switch back to Gemini, Edit rationale live + add Qa1+ ----
-        pg.locator(".try-chip", has_text="Gemini: 100% Blunder").click()
+        # ---- BEAT 02: Switch back to Gemini, Edit rationale + add Qa1+ ----
+        pg.locator(".try-chip", has_text="Gemini: blunder").click()
         pg.wait_for_timeout(450)
         s, dur = mark_beat("02_inline_check")
-        pg.locator("a", has_text="Edit rationale live").click()
+        pg.locator("a", has_text="Edit rationale").click()
         pg.wait_for_timeout(650)
         ta = pg.locator(".io-edit-area")
         ta.fill(ta.input_value().rstrip() + " White could also try Qa1+.")
         pg.wait_for_timeout(1100)
-        pg.locator("button", has_text="Run python-chess Check").click()
+        pg.locator(".io-card button.primary", has_text="Check").click()
         pg.wait_for_selector(".io-quote .unplayable", timeout=15000)
         pg.wait_for_timeout(600)
         ring(pg, ".io-quote")
@@ -281,7 +280,7 @@ def record_video():
         ring(pg, None)
 
         # ---- BEAT 03: Verify Board + Perturbations ----
-        pg.locator("a", has_text="Compare all 5 judges").click()
+        pg.locator("a", has_text="All 5 judges on this position").click()
         pg.wait_for_selector("table.moves", timeout=15000)
         pg.wait_for_timeout(350)
         inject(pg)
@@ -301,13 +300,13 @@ def record_video():
         hold_until(s, dur + 0.45)
         ring(pg, None)
 
-        # ---- BEAT 04: Load Custom FEN -> play Bb5 live Stockfish 18 -> BYOK ----
+        # ---- BEAT 04: Custom FEN / PGN -> play Bb5 live Stockfish 18 -> BYOK ----
         s, dur = mark_beat("04_live_tools")
-        pg.locator("button.tab-btn", has_text="Load Custom FEN").click()
+        pg.locator("button.tab-btn", has_text="Custom FEN / PGN").click()
         pg.wait_for_selector("#load", timeout=10000)
         pg.locator("#load").fill("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
         pg.wait_for_timeout(500)
-        pg.locator("button", has_text="Load Board").click()
+        pg.locator(".tool-panel button.primary", has_text="Load").click()
         pg.wait_for_selector("[data-sq='f1']", timeout=15000)
         pg.wait_for_timeout(500)
         pg.locator("[data-sq='f1']").click()
@@ -337,12 +336,12 @@ def record_video():
         pg.evaluate("window.scrollBy({top: 420, behavior: 'smooth'})")
         hold_until(s, dur + 0.45)
 
-        # ---- BEAT 06: Evaluate & API (30-pos Sample Trace + REST/SDK/MCP) ----
+        # ---- BEAT 06: Evaluate & API (30-pos Sample Trace + tabbed code box) ----
         pg.locator(".nav-links a[data-view='evaluate']").click()
         pg.wait_for_selector("#view-evaluate button", timeout=15000)
         pg.wait_for_timeout(350)
         s, dur = mark_beat("06_evaluate_api")
-        pg.locator("button", has_text="Try 30-Position Sample Trace").click()
+        pg.locator("button", has_text="Load sample").click()
         pg.wait_for_selector("#custom-banner:not([hidden])", timeout=15000)
         pg.wait_for_timeout(900)
         ring(pg, "#custom-banner")
@@ -350,7 +349,7 @@ def record_video():
         ring(pg, None)
         pg.evaluate("window.scrollBy({top: 520, behavior: 'smooth'})")
         pg.wait_for_timeout(1000)
-        ring(pg, ".api-grid")
+        ring(pg, ".code-tabs")
         hold_until(s, dur + 0.45)
         ring(pg, None)
 

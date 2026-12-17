@@ -135,7 +135,7 @@
       <div class="tab-panel" id="tab-map">
         <img src="assets/fig_map.png" alt="VeriChess Failure Map scatter plot of 7,475+ scored moves showing praised blunders and missed good moves">
         <div class="showcase-caption">
-          <span><strong>Failure Map:</strong> All 7,475+ scored moves plotted by Stockfish loss against judge score, isolating <em>praised blunders</em> (&ge;70) and <em>missed good moves</em> (&le;40). Click any dot to inspect its board.</span>
+          <span><strong>Failure Map:</strong> All 7,475 scored moves on the first standard run plotted by Stockfish loss against judge score, isolating <em>praised blunders</em> (&ge;70) and <em>missed best moves</em> (&le;40). Click any dot to inspect its board.</span>
           <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#map" target="_blank" rel="noopener">Open Failure Map &rarr;</a>
         </div>
       </div>
@@ -323,7 +323,7 @@
       </div>
       <div class="finding">
         <strong>Rerun noise mimics and masks bias</strong>
-        <p>For 4 of 5 judges, order, notation, and colour shifts stay within identical-rerun noise (13 of 15 excess intervals span zero), while directed early-listing tests uncover subtle slot bias.</p>
+        <p>For 4 of 5 judges, order, notation, and colour shifts stay no higher than identical-rerun noise (12 of 15 excess intervals span zero; DeepSeek&rsquo;s order excess is significantly negative), while directed early-listing tests uncover subtle slot bias.</p>
       </div>
     </div>
   </section>
