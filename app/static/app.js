@@ -694,7 +694,7 @@ function renderHome() {
           : h("div", { class: "sub", style: "font-size:.82rem" }, "No LLM judge run yet on this board — open “Test your own model (BYOK)” below to score it."),
         h("div", { class: "meter-row" },
           h("div", { class: "meter-head" },
-            h("strong", {}, "Stockfish 18 (truth)"),
+            h("strong", {}, "Stockfish 18 (near-objective oracle)"),
             h("span", {},
               h("span", { class: `mval ${isGoodPick ? "hit" : "miss"}` }, `${truthScore} / 100`),
               h("span", { class: "mmeta" }, isGoodPick ? `· ${pickWord}` : `· ${pickWord}, best is ${best.san}`)
