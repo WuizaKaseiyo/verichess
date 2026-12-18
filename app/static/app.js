@@ -278,10 +278,9 @@ function buildHomePresets() {
     return { r, p, top, unplayableN: (r.unplayable || []).length };
   };
   const specs = [
-    { presetId: "gemini-blunder", label: "Gemini: blunder + illegal move", judge: "gemini-3.6-flash", id: "pz_Nb2Ao" },
-    { presetId: "opus-pass", label: "Opus: pass", judge: "opus-5.5-high", id: "pz_Nb2Ao" },
-    { presetId: "deepseek-illegal", label: "DeepSeek: 3 illegal moves", judge: "deepseek-v4.1-flash", id: "gm_d8D8QPf2_30" },
-    { presetId: "haiku-contra", label: "Haiku: self-contradiction", judge: "haiku-5.5-high", id: "pz_rDgd5" },
+    { presetId: "gemini-blunder", label: "Overconfident blunder", judge: "gemini-3.6-flash", id: "pz_Nb2Ao" },
+    { presetId: "opus-pass", label: "Correct pass", judge: "opus-5.5-high", id: "pz_Nb2Ao" },
+    { presetId: "haiku-contra", label: "Self-contradiction", judge: "haiku-5.5-high", id: "pz_rDgd5" },
   ];
   const out = [];
   for (const s of specs) {
@@ -289,7 +288,7 @@ function buildHomePresets() {
     if (e) out.push({ ...e, presetId: s.presetId, label: s.label });
   }
   if (!out.length && showcaseList.length) {
-    out.push({ ...showcaseList[0], presetId: "showcase-0", label: "Featured Specimen" });
+    out.push({ ...showcaseList[0], presetId: "showcase-0", label: "Featured case" });
   }
   return out;
 }
@@ -302,6 +301,7 @@ function loadHomeDemo(entry, presetId = null, autoCheck = true) {
     pickKey: entry.r.ranking[0],
     confidence: Math.round(entry.r.confidence ?? 0),
     rationale: entry.r.justification || "",
+    expanded: false,
     editing: false,
     edited: false,
     busy: false,
@@ -320,6 +320,44 @@ function loadHomeDemo(entry, presetId = null, autoCheck = true) {
   }
 }
 
+function buildExcerptWindow(text, mentions) {
+  if (!text) return { start: 0, end: 0 };
+  const bad = (mentions || []).find(m => m.status === "ungrounded");
+  if (bad) {
+    const lo = Math.max(0, bad.start - 48);
+    const hi = Math.min(text.length, bad.end + 56);
+    const s = lo > 0 ? text.lastIndexOf(" ", lo) + 1 : 0;
+    const e = hi < text.length ? (text.indexOf(" ", hi) === -1 ? text.length : text.indexOf(" ", hi)) : text.length;
+    return { start: s, end: e };
+  }
+  const dot = text.search(/[.!?](\s|$)/);
+  const end = dot > 20 && dot < 125 ? dot + 1 : Math.min(text.length, 118);
+  return { start: 0, end };
+}
+
+function renderTokenRange(text, mentions, start, end) {
+  const out = [];
+  if (start > 0) out.push("…");
+  const sorted = [...(mentions || [])].filter(m => m.end > start && m.start < end).sort((a, b) => a.start - b.start);
+  let at = start;
+  for (const m of sorted) {
+    const ms = Math.max(m.start, start), me = Math.min(m.end, end);
+    if (ms < at) continue;
+    if (ms > at) out.push(text.slice(at, ms));
+    if (m.status === "ungrounded") {
+      out.push(hover(h("span", { class: "unplayable" }, text.slice(ms, me)), "Illegal move under chess rules"));
+    } else if (m.status === "denied") {
+      out.push(hover(h("span", { class: "tok-denied" }, text.slice(ms, me)), "Mentioned as denied/conditional"));
+    } else {
+      out.push(text.slice(ms, me));
+    }
+    at = me;
+  }
+  if (at < end) out.push(text.slice(at, end));
+  if (end < text.length && !/[.!?]$/.test(text.slice(start, end).trim())) out.push("…");
+  return out;
+}
+
 async function runHomeVerify() {
   const hd = S.homeDemo;
   if (!hd.entry) return;
@@ -334,6 +372,7 @@ async function runHomeVerify() {
   try {
     hd.liveCheck = await api("/api/verify/rationale", { fen: hd.entry.p.fen, justification: text });
     hd.editing = false;
+    hd.expanded = true;
   } catch (e) {
     hd.err = e.message;
   } finally {
@@ -348,7 +387,7 @@ function renderHome() {
   const sc = hd.entry;
   const totalJudgements = Object.values(D.asked).reduce((a, b) => a + b, 0);
   const R = Object.entries(D.reports).filter(([, r]) => r);
-  const verdictLabel = loss => (loss < 5 ? ["Good", "green"] : loss < 10 ? ["Inaccuracy", "amber"] : loss < 15 ? ["Mistake", "amber"] : ["Blunder", "red"]);
+  const verdictLabel = loss => (loss < 5 ? ["Good", "good"] : loss < 10 ? ["Inaccuracy", "warn"] : loss < 15 ? ["Mistake", "warn"] : ["Blunder", "bad"]);
 
   let exampleBlock = null;
   if (sc) {
@@ -357,37 +396,25 @@ function renderHome() {
     const best = p.candidates.find(c => c.uci === p.best);
     const activePick = cand(p, hd.pickKey) || sc.top;
     const isGoodPick = activePick.loss < HIT;
-    const [pickWord, pickTone] = verdictLabel(activePick.loss);
+    const [pickWord, fillCls] = verdictLabel(activePick.loss);
     const contra = findContradiction(r, p);
     const confVal = Math.max(0, Math.min(100, Number(hd.confidence) || 0));
+    const judgeScore = Math.max(0, Math.min(100, Math.round(r.scores?.[activePick.key] ?? 0)));
+    const truthScore = Math.max(0, Math.min(100, Math.round(100 - activePick.loss)));
 
-    let badMoves = [];
-    let quoteNodes = [];
-    if (hd.liveCheck) {
-      const text = (hd.rationale || "").trim();
-      const sorted = [...hd.liveCheck.mentions].sort((a, b) => a.start - b.start);
-      let at = 0;
-      for (const m of sorted) {
-        if (m.start < at) continue;
-        if (m.start > at) quoteNodes.push(text.slice(at, m.start));
-        const cls = m.status === "ungrounded" ? "unplayable" : m.status === "denied" ? "tok-denied" : "tok-grounded";
-        quoteNodes.push(hover(h("span", { class: cls }, text.slice(m.start, m.end)), `python-chess status: ${m.status}`));
-        if (m.status === "ungrounded") badMoves.push(text.slice(m.start, m.end));
-        at = m.end;
-      }
-      quoteNodes.push(text.slice(at));
-    } else if (!hd.edited) {
-      badMoves = (r.unplayable || []).map(([a, b]) => (r.justification || "").slice(a, b));
-      quoteNodes = explanationNodes(r);
-    } else {
-      quoteNodes = [hd.rationale || ""];
-    }
-
-    const calGap = Math.round(confVal - (isGoodPick ? 100 : 0));
+    const rawText = (hd.rationale || "").trim();
+    const mentions = hd.liveCheck
+      ? hd.liveCheck.mentions
+      : (!hd.edited ? (r.unplayable || []).map(([a, b]) => ({ start: a, end: b, status: "ungrounded" })) : []);
+    const badMoves = [...new Set(mentions.filter(m => m.status === "ungrounded").map(m => rawText.slice(m.start, m.end)))];
+    const win = hd.expanded ? { start: 0, end: rawText.length } : buildExcerptWindow(rawText, mentions);
+    const snippetNodes = renderTokenRange(rawText, mentions, win.start, win.end);
+    const passAll = isGoodPick && !badMoves.length && !contra;
+    const shortJudge = (labels[r.judge] ?? r.judge).replace(/\s*\(high\)$/i, "");
 
     exampleBlock = h("div", { class: "example-wrap" },
       h("div", { class: "example-bar" },
-        h("strong", {}, "Example"),
+        h("strong", {}, "Live Example"),
         h("button", {
           type: "button",
           onclick: () => {
@@ -398,42 +425,97 @@ function renderHome() {
         }, "Next example →")
       ),
       h("div", { class: "io-card" },
-        // Left: Clean INPUT column
+        // Left: Minimal Input column
         h("div", { class: "io-col io-col-in" },
           h("div", { class: "io-kicker" },
-            h("span", {}, `${STRATA[p.stratum] ?? p.stratum} · ${p.id}`)
+            h("span", {}, "Judge input"),
+            h("span", { style: "font-weight:400;color:var(--dim)" }, `${STRATA[p.stratum] ?? p.stratum} · ${p.id}`)
           ),
           h("div", { class: "io-board-row" },
             miniBoardEl(p, false),
             h("div", {},
-              h("div", { style: "font-size:.76rem;color:var(--muted)" }, `${p.turn === "white" ? "White" : "Black"} to move · 5 candidates`),
+              h("div", { style: "font-weight:650;font-size:.92rem;line-height:1.3" }, shortJudge),
+              h("div", { style: "font-size:.82rem;color:var(--muted);margin:.15rem 0 .45rem" },
+                "Picked ", h("code", {}, activePick.san), " (1 of 5)"
+              ),
               h("div", { class: "io-cands" },
                 p.candidates.map(c =>
                   h("button", {
                     type: "button",
                     class: `io-cand-pill${c.key === activePick.key ? " picked" : ""}`,
-                    title: `Test judge picking ${c.san}`,
+                    title: `Test picking ${c.san}`,
                     onclick: () => { hd.pickKey = c.key; renderHome(); },
                   }, `${c.san}${c.key === activePick.key ? " ★" : ""}`)
                 )
               )
             )
           ),
-          h("div", { class: "io-judge-summary" },
-            h("strong", {}, labels[r.judge] ?? r.judge),
-            ` picks `,
-            h("code", {}, activePick.san),
-            h("div", { class: "subline" }, `Score ${r.scores?.[activePick.key] ?? "–"}/100 · ${confVal}% confident`)
-          ),
           h("div", { class: "io-foot" },
-            h("a", {
-              href: `#verify/${p.id}`,
-              onclick: e => {
-                e.preventDefault();
-                hd.editing = !hd.editing;
-                renderHome();
-              },
-            }, hd.editing ? "Cancel" : "Edit rationale"),
+            h("span", { class: "hint" }, "Click any of the 5 moves to test how the verdict changes.")
+          )
+        ),
+
+        // Right: Visual 2-bar Ground-Truth Check + 1-line excerpt
+        h("div", { class: "io-col" },
+          h("div", { class: "io-kicker" },
+            h("span", {}, "Ground-truth check"),
+            passAll
+              ? h("span", { class: "stamp green" }, "Pass")
+              : h("span", { class: "stamp red" }, "Fail")
+          ),
+
+          h("div", { class: "meter-list" },
+            h("div", { class: "meter-row" },
+              h("div", { class: "meter-head" },
+                h("strong", {}, shortJudge),
+                h("span", {},
+                  h("span", { class: "mval" }, `${judgeScore} / 100`),
+                  h("span", { class: "mmeta" }, `· ${confVal}% sure`)
+                )
+              ),
+              h("div", { class: "meter-track" }, h("i", { class: "meter-fill judge", style: `width:${Math.max(3, judgeScore)}%` }))
+            ),
+            h("div", { class: "meter-row" },
+              h("div", { class: "meter-head" },
+                h("strong", {}, "Stockfish 18 (truth)"),
+                h("span", {},
+                  h("span", { class: `mval ${isGoodPick ? "hit" : "miss"}` }, `${truthScore} / 100`),
+                  h("span", { class: "mmeta" }, isGoodPick ? `· ${pickWord}` : `· ${pickWord}, best is ${best?.san}`)
+                )
+              ),
+              h("div", { class: "meter-track" }, h("i", { class: `meter-fill ${fillCls}`, style: `width:${Math.max(3, truthScore)}%` }))
+            )
+          ),
+
+          h("div", { class: `io-snippet-wrap${badMoves.length || contra ? " has-bad" : passAll ? " is-good" : ""}` },
+            h("div", { class: "io-snippet-meta" },
+              contra
+                ? h("span", { class: "miss", style: "font-weight:600" }, `Self-contradiction: ranks ${contra.a} (${contra.sa}) above ${contra.b} (${contra.sb})`)
+                : badMoves.length
+                  ? h("span", { class: "miss", style: "font-weight:600" }, `Illegal move in rationale: ${badMoves.join(", ")}`)
+                  : h("span", { style: "color:var(--muted);font-weight:500" }, "Rationale excerpt · all cited moves legal"),
+              h("span", { class: "io-snippet-actions" },
+                !hd.editing && h("button", { type: "button", onclick: () => { hd.expanded = !hd.expanded; renderHome(); } }, hd.expanded ? "Less ▴" : "Full reply ▾"),
+                h("button", { type: "button", onclick: () => { hd.editing = !hd.editing; renderHome(); } }, hd.editing ? "Cancel" : "Edit")
+              )
+            ),
+            hd.editing
+              ? h("div", {},
+                  h("textarea", {
+                    class: "io-edit-area",
+                    value: hd.rationale,
+                    oninput: e => { hd.rationale = e.target.value; hd.edited = true; hd.liveCheck = null; },
+                  }, hd.rationale),
+                  h("div", { style: "display:flex;gap:.5rem;align-items:center;margin-top:.35rem" },
+                    h("button", { class: "primary", style: "font-size:.78rem;padding:.28rem .72rem", disabled: hd.busy, onclick: runHomeVerify }, hd.busy ? "Checking…" : "Check"),
+                    hd.err && h("span", { class: "error", style: "font-size:.76rem" }, hd.err)
+                  )
+                )
+              : h("div", {}, ...snippetNodes)
+          ),
+
+          h("div", { class: "io-foot" },
+            h("a", { href: `#verify/${p.id}`, style: "font-weight:600", onclick: () => { S.spotlightJudge = r.judge; } }, "Compare all 5 judges →"),
             h("a", {
               href: `#verify/${p.id}`,
               style: "color:var(--muted)",
@@ -443,47 +525,7 @@ function renderHome() {
                 location.hash = `verify/${p.id}`;
                 renderPosition();
               },
-            }, "Test your model →")
-          )
-        ),
-
-        // Right: Clean VERIFIED OUTPUT column
-        h("div", { class: "io-col" },
-          h("div", { class: "io-kicker" },
-            h("span", {}, "Check"),
-            info("Stockfish 18 grades the pick; python-chess checks every move cited in the rationale. Green = legal, red dotted = illegal."),
-            isGoodPick && !badMoves.length && !contra
-              ? h("span", { class: "stamp green" }, "Pass")
-              : h("span", { class: "stamp red" }, "Fail")
-          ),
-          h("p", { class: "io-facts" },
-            h("span", { class: pickTone === "green" ? "hit" : "miss" },
-              isGoodPick ? `Good (−${activePick.loss.toFixed(1)})` : `${pickWord} (−${activePick.loss.toFixed(1)} win%)`),
-            !isGoodPick && ` · best ${best?.san}`,
-            !isGoodPick && ` · overconfident by ${calGap} pts`,
-            badMoves.length > 0
-              ? h("span", { class: "miss" }, ` · illegal ${[...new Set(badMoves)].join(", ")}`)
-              : " · all cited moves legal",
-            contra && h("span", { class: "miss" }, ` · ranks ${contra.a} above ${contra.b} but scores it lower`)
-          ),
-
-          hd.editing
-            ? h("div", {},
-                h("textarea", {
-                  class: "io-edit-area",
-                  value: hd.rationale,
-                  oninput: e => { hd.rationale = e.target.value; hd.edited = true; hd.liveCheck = null; },
-                }, hd.rationale),
-                h("div", { style: "display:flex;gap:.5rem;align-items:center;margin-top:.35rem" },
-                  h("button", { class: "primary", style: "font-size:.8rem;padding:.3rem .75rem", disabled: hd.busy, onclick: runHomeVerify }, hd.busy ? "Checking…" : "Check"),
-                  hd.err && h("span", { class: "error", style: "font-size:.78rem" }, hd.err)
-                )
-              )
-            : h("div", { class: `io-quote${badMoves.length > 0 ? " has-bad" : ""}` }, ...quoteNodes),
-
-          h("div", { class: "io-foot" },
-            h("a", { href: `#verify/${p.id}`, style: "font-weight:600", onclick: () => { S.spotlightJudge = r.judge; } }, "All 5 judges on this position →"),
-            h("span", { class: "hint" }, "green = legal · red dotted = illegal")
+            }, "Test your own model →")
           )
         )
       )
@@ -493,7 +535,7 @@ function renderHome() {
   $("#view-home").replaceChildren(
     h("div", { class: "home-hero" },
       h("h1", { class: "hero-title" }, "VeriChess"),
-      h("p", { class: "hero-desc" }, "Check LLM chess judges against Stockfish 18 and python-chess."),
+      h("p", { class: "hero-desc" }, "Test whether an LLM judge is actually right, using chess as ground truth."),
       h("p", { class: "stat-line" },
         `${D.positions.length} positions · ${R.length} judges · ${totalJudgements.toLocaleString()} judgements`
       ),
@@ -502,7 +544,7 @@ function renderHome() {
           type: "text",
           value: S.homeQuery,
           "aria-label": "Search",
-          placeholder: "FEN, position ID, judge, or category",
+          placeholder: "Paste a FEN, position ID, judge, or category",
           oninput: e => { S.homeQuery = e.target.value; },
         }),
         h("button", { type: "submit", class: "primary" }, "Open")

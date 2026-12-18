@@ -15,77 +15,77 @@ with Verified Output, flagging Gemini's blunder and illegal move
 Kh6, versus Opus's verified pass on the same board.
 
 5
-00:00:15,463 --> 00:00:18,913
+00:00:15,466 --> 00:00:18,916
 Click Edit rationale live to verify any explanation in
 
 6
-00:00:18,913 --> 00:00:22,043
+00:00:18,916 --> 00:00:22,046
 place. Adding an impossible move like Queen to a1
 
 7
-00:00:22,043 --> 00:00:24,151
+00:00:22,046 --> 00:00:24,154
 immediately underlines it in red.
 
 8
-00:00:25,021 --> 00:00:27,917
+00:00:25,033 --> 00:00:27,929
 Open Verify Board to compare all five judges beside
 
 9
-00:00:27,917 --> 00:00:31,494
+00:00:27,929 --> 00:00:31,506
 Stockfish 18's ground truth, and switch conditions like Colours
 
 10
-00:00:31,494 --> 00:00:34,333
+00:00:31,506 --> 00:00:34,345
 swapped or Engine continuation to check stability.
 
 11
-00:00:34,791 --> 00:00:37,509
+00:00:34,801 --> 00:00:37,519
 Use Load Custom FEN to grade any board live
 
 12
-00:00:37,509 --> 00:00:40,669
+00:00:37,519 --> 00:00:40,679
 with Stockfish 18, here playing Bishop to b5, then
 
 13
-00:00:40,669 --> 00:00:43,387
+00:00:40,679 --> 00:00:43,397
 test any external LLM on the spot with your
 
 14
-00:00:43,387 --> 00:00:44,967
+00:00:43,397 --> 00:00:44,977
 own browser-only API key.
 
 15
-00:00:45,917 --> 00:00:48,889
+00:00:45,921 --> 00:00:48,893
 Failure Map plots over seven thousand scored moves so
 
 16
-00:00:48,889 --> 00:00:52,310
+00:00:48,893 --> 00:00:52,314
 you can filter sacrifices and isolate praised blunders, while
 
 17
-00:00:52,310 --> 00:00:57,581
+00:00:52,314 --> 00:00:57,585
 Leaderboard reports four-dimensional metrics, calibration curves, and rerun-floor diagnostics.
 
 18
-00:00:58,445 --> 00:01:01,594
+00:00:58,436 --> 00:01:01,585
 In Evaluate and API, upload a JSONL trace or
 
 19
-00:01:01,594 --> 00:01:05,458
+00:01:01,585 --> 00:01:05,449
 load our thirty-position sample to overlay a new judge
 
 20
-00:01:05,458 --> 00:01:09,251
+00:01:05,449 --> 00:01:09,242
 across every view, or integrate via REST, CLI, Python
 
 21
-00:01:09,251 --> 00:01:10,181
+00:01:09,242 --> 00:01:10,172
 SDK, and MCP.
 
 22
-00:01:10,648 --> 00:01:14,213
+00:01:10,639 --> 00:01:14,204
 Try VeriChess live on Hugging Face Spaces, or explore
 
 23
-00:01:14,213 --> 00:01:16,096
+00:01:14,204 --> 00:01:16,087
 the code and data on GitHub.

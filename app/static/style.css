@@ -291,14 +291,14 @@ select:focus, input:focus, textarea:focus { outline: none; border-color: var(--f
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   display: grid;
-  grid-template-columns: minmax(270px, .82fr) minmax(0, 1.18fr);
+  grid-template-columns: minmax(270px, .86fr) minmax(0, 1.14fr);
   overflow: hidden;
 }
 .io-col {
-  padding: 1.05rem 1.25rem;
+  padding: 1.1rem 1.3rem;
   display: flex;
   flex-direction: column;
-  gap: .65rem;
+  gap: .75rem;
   min-width: 0;
 }
 .io-col-in {
@@ -311,19 +311,100 @@ select:focus, input:focus, textarea:focus { outline: none; border-color: var(--f
   justify-content: space-between;
   gap: .5rem;
   font-size: .8rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--muted);
 }
 .io-kicker .stamp { margin-left: auto; }
-.io-facts { font-size: .82rem; color: var(--muted); margin: 0; line-height: 1.5; }
+
+/* Visual 2-bar comparison (Judge vs Stockfish 18 Truth) */
+.meter-list {
+  display: flex;
+  flex-direction: column;
+  gap: .62rem;
+}
+.meter-row {
+  display: flex;
+  flex-direction: column;
+  gap: .24rem;
+}
+.meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .84rem;
+}
+.meter-head strong { color: var(--ink); font-weight: 650; }
+.meter-head .mval {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  font-size: .85rem;
+  color: var(--ink);
+}
+.meter-head .mmeta {
+  font-size: .78rem;
+  color: var(--muted);
+  font-weight: 500;
+  margin-left: .35rem;
+}
+.meter-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #eceae2;
+  overflow: hidden;
+}
+.meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width .25s ease;
+}
+.meter-fill.judge { background: #26322d; }
+.meter-fill.good { background: var(--emerald); }
+.meter-fill.warn { background: var(--amber); }
+.meter-fill.bad { background: var(--crimson); }
+
+.io-snippet-wrap {
+  padding: .55rem .75rem;
+  background: #fbfaf7;
+  border-radius: 8px;
+  border-left: 3px solid var(--border-strong);
+  font-size: .83rem;
+  line-height: 1.48;
+  color: #323d38;
+}
+.io-snippet-wrap.has-bad { border-left-color: var(--crimson); }
+.io-snippet-wrap.is-good { border-left-color: var(--emerald); }
+.io-snippet-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .25rem;
+  font-size: .76rem;
+}
+.io-snippet-actions {
+  display: inline-flex;
+  gap: .65rem;
+  font-size: .76rem;
+}
+.io-snippet-actions button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--forest);
+  font-size: .76rem;
+  font-weight: 600;
+}
+.io-snippet-actions button:hover { text-decoration: underline; background: none; }
 
 .io-board-row {
   display: grid;
-  grid-template-columns: 126px minmax(0, 1fr);
-  gap: .85rem;
-  align-items: start;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: .9rem;
+  align-items: center;
 }
-.io-board-row .board.mini { width: 126px; height: 126px; }
+.io-board-row .board.mini { width: 132px; height: 132px; }
 .io-cands { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
 .io-cand-pill {
   font-family: "JetBrains Mono", monospace;

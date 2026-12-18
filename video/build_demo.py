@@ -234,7 +234,7 @@ def record_video():
                 pg.wait_for_timeout(int(rem * 1000))
 
         pg.goto(BASE_URL, wait_until="networkidle", timeout=60000)
-        pg.wait_for_selector(".io-quote .tok-grounded", timeout=30000)
+        pg.wait_for_selector(".io-snippet-wrap .unplayable", timeout=30000)
         inject(pg)
         show_card(
             pg,
@@ -245,7 +245,7 @@ def record_video():
         )
         pg.wait_for_timeout(350)
 
-        # ---- BEAT 01: Quick 1.9s title -> Overview Input | Output -> Opus Pass ----
+        # ---- BEAT 01: Quick 1.9s title -> Overview 2-Bar Check -> Opus Pass ----
         s, dur = mark_beat("01_overview")
         set_pill(pg, "")
         pg.wait_for_timeout(1900)
@@ -254,33 +254,33 @@ def record_video():
         set_pill(pg, beat_map["01_overview"]["chapter"])
         ring(pg, ".io-col-in")
         pg.wait_for_timeout(2400)
-        ring(pg, ".io-card > .io-col:nth-child(2)")
+        ring(pg, ".meter-list")
         pg.wait_for_timeout(4200)
         ring(pg, None)
-        pg.locator(".try-chip", has_text="Opus: pass").click()
+        pg.locator(".try-chip", has_text="Correct pass").click()
         pg.wait_for_timeout(1000)
         ring(pg, ".io-card")
         hold_until(s, dur + 0.4)
         ring(pg, None)
 
-        # ---- BEAT 02: Switch back to Gemini, Edit rationale + add Qa1+ ----
-        pg.locator(".try-chip", has_text="Gemini: blunder").click()
+        # ---- BEAT 02: Switch back to Blunder, Edit rationale + add Qa1+ ----
+        pg.locator(".try-chip", has_text="Overconfident blunder").click()
         pg.wait_for_timeout(450)
         s, dur = mark_beat("02_inline_check")
-        pg.locator("a", has_text="Edit rationale").click()
+        pg.locator(".io-snippet-actions button", has_text="Edit").click()
         pg.wait_for_timeout(650)
         ta = pg.locator(".io-edit-area")
         ta.fill(ta.input_value().rstrip() + " White could also try Qa1+.")
         pg.wait_for_timeout(1100)
         pg.locator(".io-card button.primary", has_text="Check").click()
-        pg.wait_for_selector(".io-quote .unplayable", timeout=15000)
+        pg.wait_for_selector(".io-snippet-wrap .unplayable", timeout=15000)
         pg.wait_for_timeout(600)
-        ring(pg, ".io-quote")
+        ring(pg, ".io-snippet-wrap")
         hold_until(s, dur + 0.45)
         ring(pg, None)
 
         # ---- BEAT 03: Verify Board + Perturbations ----
-        pg.locator("a", has_text="All 5 judges on this position").click()
+        pg.locator("a", has_text="Compare all 5 judges").click()
         pg.wait_for_selector("table.moves", timeout=15000)
         pg.wait_for_timeout(350)
         inject(pg)
@@ -310,7 +310,8 @@ def record_video():
         pg.wait_for_selector("[data-sq='f1']", timeout=15000)
         pg.wait_for_timeout(500)
         pg.locator("[data-sq='f1']").click()
-        pg.wait_for_timeout(350)
+        pg.wait_for_selector(".sq.target", timeout=15000)
+        pg.wait_for_timeout(300)
         pg.locator("[data-sq='b5']").click()
         pg.wait_for_selector(".tool-panel", timeout=30000)
         pg.wait_for_timeout(600)
