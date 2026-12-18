@@ -352,55 +352,7 @@ function selectSpotlightJudge(j) {
   renderHome();
 }
 
-/* ---------- SEARCH & LIVE INTERACTION ---------- */
-async function runHomeJump() {
-  const q = S.homeQuery.trim();
-  S.homeErr = null;
-  if (!q) return;
-  if (byId[q]) {
-    S.spotlightJudge = null;
-    S.game = null;
-    openPosition(byId[q], "base");
-    history.replaceState(null, "", `#home/${q}`);
-    return;
-  }
-  if (/^[1-8pnbrqkPNBRQK]+(\/[1-8pnbrqkPNBRQK]+){7}/.test(q)) {
-    S.draft = q;
-    S.game = null;
-    try { await setup(q); } catch (e) { S.homeErr = e.message; renderHome(); }
-    return;
-  }
-  const ql = q.toLowerCase();
-  const cat = Object.keys(STRATA).find(k => k !== "live" && (k.includes(ql) || STRATA[k].toLowerCase().includes(ql)));
-  if (cat) {
-    const firstInCat = D.positions.find(p => p.stratum === cat);
-    if (firstInCat) {
-      S.spotlightJudge = null;
-      S.game = null;
-      openPosition(firstInCat, "base");
-      history.replaceState(null, "", `#home/${firstInCat.id}`);
-      return;
-    }
-  }
-  const jid = Object.keys(D.judges).find(k => k.toLowerCase().includes(ql) || D.judges[k].toLowerCase().includes(ql));
-  if (jid) {
-    S.map.judge = jid;
-    S.map.stratum = "all";
-    S.mapOpen = true;
-    location.hash = "map";
-    return;
-  }
-  const match = D.runs.find(r => r.condition === "base" && r.run === 0 && (r.justification || "").toLowerCase().includes(ql));
-  if (match && byId[match.id]) {
-    S.game = null;
-    openPosition(byId[match.id], "base", null, match.judge);
-    history.replaceState(null, "", `#home/${match.id}`);
-    return;
-  }
-  S.homeErr = `No match for "${q}". Try a FEN, position ID (pz_Nb2Ao), judge name, or category (sacrifice).`;
-  renderHome();
-}
-
+/* ---------- LIVE RATIONALE VERIFICATION ---------- */
 async function runHomeVerify() {
   if (!S.pos) return;
   const text = (S.ov.rationale || "").trim();
@@ -501,6 +453,7 @@ async function loadText() {
   try {
     if (/^\s*[1-8pnbrqkPNBRQK]+(\/[1-8pnbrqkPNBRQK]+){7}/.test(t)) { S.game = null; await setup(t); }
     else { const g = await api("/api/pgn", { pgn: t }); S.game = { ...g, at: 0 }; await setup(g.plies[0].fen); }
+    setTimeout(() => $(".io-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 30);
   } catch (e) { S.msg = e.message; renderHome(); }
 }
 
@@ -855,17 +808,6 @@ function renderHome() {
       h("h1", { class: "hero-title" }, "VeriChess"),
       h("p", { class: "hero-desc" }, "Test whether an LLM judge is actually right, using chess as ground truth."),
       h("p", { class: "stat-line" }, `${D.positions.length} positions · ${R.length} judges · ${totalJudgements.toLocaleString()} judgements`),
-      h("form", { class: "search-bar", onsubmit: e => { e.preventDefault(); runHomeJump(); } },
-        h("input", {
-          type: "text",
-          value: S.homeQuery,
-          "aria-label": "Search",
-          placeholder: "Paste a FEN, position ID (pz_Nb2Ao), judge, or category",
-          oninput: e => { S.homeQuery = e.target.value; },
-        }),
-        h("button", { type: "submit", class: "primary" }, "Open")
-      ),
-      S.homeErr && h("p", { class: "error", style: "font-size:.82rem;margin:-.2rem 0 .5rem" }, S.homeErr),
       h("div", { class: "try-row" },
         h("span", {}, "Try:"),
         homePresets.map(pr =>
