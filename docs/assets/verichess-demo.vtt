@@ -1,70 +1,70 @@
 WEBVTT
 
-00:00:00.120 --> 00:00:04.373
-VeriChess verifies LLM judges against Stockfish 18 and python-chess.
+00:00:00.120 --> 00:00:03.998
+VeriChess verifies LLM judges against Stockfish 18 and chess
 
-00:00:04.373 --> 00:00:07.375
-On Overview, Input pairs a board and judge reply
+00:00:03.998 --> 00:00:07.488
+rules. On Overview, an interactive board sits beside a
 
-00:00:07.375 --> 00:00:11.378
-with Verified Output, flagging Gemini's blunder and illegal move
+00:00:07.488 --> 00:00:11.560
+two-bar truth check, exposing Gemini's blunder and illegal move
 
-00:00:11.378 --> 00:00:14.568
+00:00:11.560 --> 00:00:14.856
 Kh6, versus Opus's verified pass on the same board.
 
-00:00:15.466 --> 00:00:18.916
-Click Edit rationale live to verify any explanation in
+00:00:15.761 --> 00:00:19.114
+Click Edit to verify any rationale in place. Adding
 
-00:00:18.916 --> 00:00:22.046
-place. Adding an impossible move like Queen to a1
+00:00:19.114 --> 00:00:22.928
+an impossible move like Queen to a1 immediately underlines
 
-00:00:22.046 --> 00:00:24.154
-immediately underlines it in red.
+00:00:22.928 --> 00:00:23.585
+it in red.
 
-00:00:25.033 --> 00:00:27.929
-Open Verify Board to compare all five judges beside
+00:00:24.040 --> 00:00:27.834
+Switch prompting conditions like Colours swapped or Engine continuation
 
-00:00:27.929 --> 00:00:31.506
-Stockfish 18's ground truth, and switch conditions like Colours
+00:00:27.834 --> 00:00:30.293
+right on the board, or expand the drawer below
 
-00:00:31.506 --> 00:00:34.345
-swapped or Engine continuation to check stability.
+00:00:30.293 --> 00:00:33.232
+to compare all five judges across every candidate move.
 
-00:00:34.801 --> 00:00:37.519
-Use Load Custom FEN to grade any board live
+00:00:33.689 --> 00:00:36.288
+Paste any custom FEN to grade a move live
 
-00:00:37.519 --> 00:00:40.679
+00:00:36.288 --> 00:00:39.458
 with Stockfish 18, here playing Bishop to b5, then
 
-00:00:40.679 --> 00:00:43.397
+00:00:39.458 --> 00:00:42.184
 test any external LLM on the spot with your
 
-00:00:43.397 --> 00:00:44.977
+00:00:42.184 --> 00:00:43.769
 own browser-only API key.
 
-00:00:45.921 --> 00:00:48.893
-Failure Map plots over seven thousand scored moves so
+00:00:45.775 --> 00:00:49.058
+Leaderboard opens with a plain-English metric guide above all
 
-00:00:48.893 --> 00:00:52.314
-you can filter sacrifices and isolate praised blunders, while
+00:00:49.058 --> 00:00:53.418
+four verification dimensions and calibration curves, with the seven-thousand-move
 
-00:00:52.314 --> 00:00:57.585
-Leaderboard reports four-dimensional metrics, calibration curves, and rerun-floor diagnostics.
+00:00:53.418 --> 00:00:56.647
+Failure Map folded neatly below to isolate praised blunders.
 
-00:00:58.436 --> 00:01:01.585
+00:00:57.526 --> 00:01:00.675
 In Evaluate and API, upload a JSONL trace or
 
-00:01:01.585 --> 00:01:05.449
+00:01:00.675 --> 00:01:04.539
 load our thirty-position sample to overlay a new judge
 
-00:01:05.449 --> 00:01:09.242
+00:01:04.539 --> 00:01:08.332
 across every view, or integrate via REST, CLI, Python
 
-00:01:09.242 --> 00:01:10.172
+00:01:08.332 --> 00:01:09.262
 SDK, and MCP.
 
-00:01:10.639 --> 00:01:14.204
+00:01:09.727 --> 00:01:13.292
 Try VeriChess live on Hugging Face Spaces, or explore
 
-00:01:14.204 --> 00:01:16.087
+00:01:13.292 --> 00:01:15.175
 the code and data on GitHub.

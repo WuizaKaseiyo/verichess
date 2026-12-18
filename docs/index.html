@@ -40,10 +40,10 @@
 <main class="wrap">
 
   <header class="hero">
-    <div class="kicker">Open-Source Verification Platform &middot; Stockfish 18 &middot; Symbolic Checking</div>
+    <div class="kicker">Open-Source Verification Platform &middot; Stockfish 18 &middot; Live Demo</div>
     <h1>VeriChess: Chess as a Verifiable Testbed for LLM-as-a-Judge</h1>
     <p class="hero-sub">
-      Human preference labels are costly, noisy, and binary: they tell you <em>that</em> an LLM judge erred, not <em>how severely</em> or whether its explanation is factually legal. VeriChess pairs a deterministic Stockfish&nbsp;18 oracle with symbolic <code>python-chess</code> rationale checking in one publicly hosted system. No chess knowledge is required.
+      Human preference labels are costly, noisy, and binary: they tell you <em>that</em> an LLM judge erred, not <em>how severely</em> or whether its explanation holds up. VeriChess pairs a deterministic Stockfish&nbsp;18 oracle with lightweight <code>python-chess</code> legality checks in one publicly hosted platform. No chess knowledge is required.
     </p>
     <p class="authors">
       <span>Yuxuan Huang</span>
@@ -98,15 +98,15 @@
     <div class="sec-head">
       <div>
         <h2>Interactive Verification Platform</h2>
-        <p class="sec-desc">Five linked views connect aggregate verification statistics directly to individual boards, engine refutations, and raw JSON replies, hosted live on Hugging Face Spaces with live Stockfish&nbsp;18, stateless BYOK model testing, and custom JSONL trace uploads.</p>
+        <p class="sec-desc">Three streamlined views connect aggregate verification statistics directly to individual boards, engine refutations, and raw JSON replies, hosted live on Hugging Face Spaces with live Stockfish&nbsp;18, stateless BYOK model testing, and custom JSONL trace uploads.</p>
       </div>
     </div>
 
     <div class="tabs" role="tablist" aria-label="VeriChess platform views">
       <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">1. Overview</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="board">2. Verify Board</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="map">3. Failure Map</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="leaderboard">4. Leaderboard</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="board">2. 5-Judge Drawer</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="leaderboard">3. Leaderboard</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="map">4. Failure Map</button>
     </div>
 
     <div class="showcase-frame">
@@ -117,34 +117,34 @@
       </div>
 
       <div class="tab-panel active" id="tab-overview">
-        <img src="assets/fig_home.png" alt="VeriChess Overview page showing Live Failure Specimen, FEN jump bar, four-axis strip, and five-judge snapshot">
+        <img src="assets/fig_home.png" alt="VeriChess Overview page showing large interactive board, judge and prompt switchers, two-bar truth check, and editable rationale">
         <div class="showcase-caption">
-          <span><strong>Overview:</strong> Interactive <em>1 &middot; Input &rarr; 2 &middot; Verified Output</em> workbench with clickable presets, editable rationale verification, live Stockfish&nbsp;18 comparison bars, and calibration/consistency checks.</span>
+          <span><strong>Overview:</strong> Large interactive board beside judge &amp; prompt switchers, two-bar Stockfish&nbsp;18 truth check, editable rationale verification, and collapsible 5-judge &amp; BYOK drawers.</span>
           <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#home" target="_blank" rel="noopener">Open Overview &rarr;</a>
         </div>
       </div>
 
       <div class="tab-panel" id="tab-board">
-        <img src="assets/fig_position.png" alt="VeriChess Verify Board view aligning five LLM judges against Stockfish 18 ground-truth bars and symbolic rationale verification">
+        <img src="assets/fig_position.png" alt="VeriChess expanded five-judge comparison drawer aligning all five LLM judges against Stockfish 18">
         <div class="showcase-caption">
-          <span><strong>Verify Board:</strong> Judge scores beside Stockfish&nbsp;18 win-loss bars, worst failures spotlighted first, plus live <em>Check Rationale</em>, <em>BYOK Live Test</em>, and custom FEN/PGN grading.</span>
-          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#position" target="_blank" rel="noopener">Open Verify Board &rarr;</a>
-        </div>
-      </div>
-
-      <div class="tab-panel" id="tab-map">
-        <img src="assets/fig_map.png" alt="VeriChess Failure Map scatter plot of 7,475+ scored moves showing praised blunders and missed good moves">
-        <div class="showcase-caption">
-          <span><strong>Failure Map:</strong> All 7,475 scored moves on the first standard run plotted by Stockfish loss against judge score, isolating <em>praised blunders</em> (&ge;70) and <em>missed best moves</em> (&le;40). Click any dot to inspect its board.</span>
-          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#map" target="_blank" rel="noopener">Open Failure Map &rarr;</a>
+          <span><strong>5-Judge Comparison Drawer:</strong> Expand directly beneath the Overview board to align all five judges&rsquo; 0&ndash;100 scores against Stockfish&nbsp;18 and read full written replies.</span>
+          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#home/pz_Nb2Ao" target="_blank" rel="noopener">Open Overview &rarr;</a>
         </div>
       </div>
 
       <div class="tab-panel" id="tab-leaderboard">
-        <img src="assets/fig_reliability.png" alt="VeriChess Leaderboard showing four-dimensional verification metrics, calibration curves, and reference yardsticks">
+        <img src="assets/fig_reliability.png" alt="VeriChess Leaderboard showing four-card plain-English metric guide, four-dimensional metrics, calibration curves, and yardsticks">
         <div class="showcase-caption">
-          <span><strong>Leaderboard:</strong> Four-dimensional metrics with 95% bootstrap intervals, reference yardsticks, blunder-severity and calibration curves, and collapsible diagnostic breakdowns.</span>
-          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#report" target="_blank" rel="noopener">Open Leaderboard &rarr;</a>
+          <span><strong>Leaderboard:</strong> Four-card plain-English metric guide above all four verification dimensions, reference yardsticks, blunder-severity &amp; calibration curves, and collapsible diagnostic breakdowns.</span>
+          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#leaderboard" target="_blank" rel="noopener">Open Leaderboard &rarr;</a>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-map">
+        <img src="assets/fig_map.png" alt="VeriChess Failure Map scatter plot of 7,475 scored moves inside Leaderboard">
+        <div class="showcase-caption">
+          <span><strong>Failure Map (inside Leaderboard):</strong> All 7,475 scored moves on the first standard run plotted by Stockfish loss against judge score, isolating <em>praised blunders</em> (&ge;70) and <em>missed best moves</em> (&le;40). Click any dot to open its board.</span>
+          <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#map" target="_blank" rel="noopener">Open Failure Map &rarr;</a>
         </div>
       </div>
     </div>
@@ -152,9 +152,9 @@
     <div class="callout">
       <div>
         <span class="callout-badge">Live Failure Specimen</span>
-        <p>In sacrifice position <code>pz_Nb2Ao</code>, <strong>Gemini 3.6 Flash</strong> overlooks the winning rook sacrifice <code>Rxf7+</code> and endorses <code>Qxe5+</code> (a blunder losing 95 win-percentage points) at <strong>100% stated confidence</strong>, justifying its verdict with an illegal variation move (<code>36...Kh6</code>).</p>
+        <p>In sacrifice position <code>pz_Nb2Ao</code>, <strong>Gemini 3.6 Flash</strong> overlooks the winning rook sacrifice <code>Rxf7+</code> and endorses <code>Qxe5+</code> (a blunder losing 95 win-percentage points) at <strong>100% stated confidence</strong>, justifying its verdict with an ungrounded move (<code>36...Kh6</code>).</p>
       </div>
-      <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#position/pz_Nb2Ao" target="_blank" rel="noopener">Inspect Position Live &rarr;</a>
+      <a class="btn" href="https://stevenkaseiyo-verichess.hf.space/#home/pz_Nb2Ao" target="_blank" rel="noopener">Inspect Position Live &rarr;</a>
     </div>
   </section>
 

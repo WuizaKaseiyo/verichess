@@ -30,48 +30,48 @@ BASE_URL = "https://stevenkaseiyo-verichess.hf.space"
 
 BEATS = [
     {
-        "id": "01_overview",
+        "id": "01_overview_v3",
         "chapter": "1 · Overview",
         "text": (
-            "VeriChess verifies LLM judges against Stockfish 18 and python-chess. "
-            "On Overview, Input pairs a board and judge reply with Verified Output, "
-            "flagging Gemini's blunder and illegal move Kh6, versus Opus's verified pass on the same board."
+            "VeriChess verifies LLM judges against Stockfish 18 and chess rules. "
+            "On Overview, an interactive board sits beside a two-bar truth check, "
+            "exposing Gemini's blunder and illegal move Kh6, versus Opus's verified pass on the same board."
         ),
     },
     {
-        "id": "02_inline_check",
+        "id": "02_inline_check_v3",
         "chapter": "2 · Live Rationale Check",
         "text": (
-            "Click Edit rationale live to verify any explanation in place. "
+            "Click Edit to verify any rationale in place. "
             "Adding an impossible move like Queen to a1 immediately underlines it in red."
         ),
     },
     {
-        "id": "03_verify_board",
-        "chapter": "3 · Verify Board",
+        "id": "03_compare_perturb_v3",
+        "chapter": "3 · Judges & Prompts",
         "text": (
-            "Open Verify Board to compare all five judges beside Stockfish 18's ground truth, "
-            "and switch conditions like Colours swapped or Engine continuation to check stability."
+            "Switch prompting conditions like Colours swapped or Engine continuation right on the board, "
+            "or expand the drawer below to compare all five judges across every candidate move."
         ),
     },
     {
-        "id": "04_live_tools",
+        "id": "04_live_tools_v3",
         "chapter": "4 · Live Stockfish & BYOK",
         "text": (
-            "Use Load Custom FEN to grade any board live with Stockfish 18, here playing Bishop to b5, "
+            "Paste any custom FEN to grade a move live with Stockfish 18, here playing Bishop to b5, "
             "then test any external LLM on the spot with your own browser-only API key."
         ),
     },
     {
-        "id": "05_map_board",
-        "chapter": "5 · Failure Map & Leaderboard",
+        "id": "05_leaderboard_map_v3",
+        "chapter": "5 · Leaderboard & Failure Map",
         "text": (
-            "Failure Map plots over seven thousand scored moves so you can filter sacrifices and isolate praised blunders, "
-            "while Leaderboard reports four-dimensional metrics, calibration curves, and rerun-floor diagnostics."
+            "Leaderboard opens with a plain-English metric guide above all four verification dimensions and calibration curves, "
+            "with the seven-thousand-move Failure Map folded neatly below to isolate praised blunders."
         ),
     },
     {
-        "id": "06_evaluate_api",
+        "id": "06_evaluate_api_v3",
         "chapter": "6 · Evaluate & API",
         "text": (
             "In Evaluate and API, upload a JSONL trace or load our thirty-position sample to overlay a new judge across every view, "
@@ -79,7 +79,7 @@ BEATS = [
         ),
     },
     {
-        "id": "07_outro",
+        "id": "07_outro_v3",
         "chapter": "",
         "text": (
             "Try VeriChess live on Hugging Face Spaces, or explore the code and data on GitHub."
@@ -245,13 +245,13 @@ def record_video():
         )
         pg.wait_for_timeout(350)
 
-        # ---- BEAT 01: Quick 1.9s title -> Overview 2-Bar Check -> Opus Pass ----
-        s, dur = mark_beat("01_overview")
+        # ---- BEAT 01: Quick 1.9s title -> Overview Big Board & 2-Bar Check -> Opus Pass ----
+        s, dur = mark_beat("01_overview_v3")
         set_pill(pg, "")
         pg.wait_for_timeout(1900)
         hide_card(pg)
         pg.wait_for_timeout(350)
-        set_pill(pg, beat_map["01_overview"]["chapter"])
+        set_pill(pg, beat_map["01_overview_v3"]["chapter"])
         ring(pg, ".io-col-in")
         pg.wait_for_timeout(2400)
         ring(pg, ".meter-list")
@@ -266,7 +266,7 @@ def record_video():
         # ---- BEAT 02: Switch back to Blunder, Edit rationale + add Qa1+ ----
         pg.locator(".try-chip", has_text="Overconfident blunder").click()
         pg.wait_for_timeout(450)
-        s, dur = mark_beat("02_inline_check")
+        s, dur = mark_beat("02_inline_check_v3")
         pg.locator(".io-snippet-actions button", has_text="Edit").click()
         pg.wait_for_timeout(650)
         ta = pg.locator(".io-edit-area")
@@ -279,69 +279,69 @@ def record_video():
         hold_until(s, dur + 0.45)
         ring(pg, None)
 
-        # ---- BEAT 03: Verify Board + Perturbations ----
-        pg.locator("a", has_text="Compare all 5 judges").click()
-        pg.wait_for_selector("table.moves", timeout=15000)
-        pg.wait_for_timeout(350)
-        inject(pg)
-        s, dur = mark_beat("03_verify_board")
-        ring(pg, "table.moves")
-        pg.wait_for_timeout(3400)
-        ring(pg, None)
+        # ---- BEAT 03: Prompt perturbation + Expand Compare all 5 judges drawer ----
+        s, dur = mark_beat("03_compare_perturb_v3")
         pg.evaluate("""() => {
-            const s = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => o.value === 'mirror'));
+            const s = document.querySelector('.ov-prompt-inline select');
             if (s) { s.classList.add('vc-ring'); s.value = 'mirror'; s.dispatchEvent(new Event('change', {bubbles:true})); }
         }""")
-        pg.wait_for_timeout(2800)
+        pg.wait_for_timeout(2400)
         pg.evaluate("""() => {
-            const s = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => o.value === 'pv'));
+            const s = document.querySelector('.ov-prompt-inline select');
             if (s) { s.value = 'pv'; s.dispatchEvent(new Event('change', {bubbles:true})); }
         }""")
+        pg.wait_for_timeout(1600)
+        pg.locator("summary", has_text="Compare all").click()
+        pg.wait_for_selector("table.moves", timeout=10000)
+        pg.evaluate("document.querySelector('table.moves')?.scrollIntoView({behavior:'smooth', block:'center'})")
+        pg.wait_for_timeout(500)
+        ring(pg, "table.moves")
         hold_until(s, dur + 0.45)
         ring(pg, None)
 
-        # ---- BEAT 04: Custom FEN / PGN -> play Bb5 live Stockfish 18 -> BYOK ----
-        s, dur = mark_beat("04_live_tools")
-        pg.locator("button.tab-btn", has_text="Custom FEN / PGN").click()
-        pg.wait_for_selector("#load", timeout=10000)
-        pg.locator("#load").fill("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
-        pg.wait_for_timeout(500)
-        pg.locator(".tool-panel button.primary", has_text="Load").click()
+        # ---- BEAT 04: Custom FEN via search bar -> play Bb5 live Stockfish 18 -> BYOK ----
+        s, dur = mark_beat("04_live_tools_v3")
+        pg.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")
+        pg.wait_for_timeout(350)
+        pg.locator(".search-bar input").fill("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
+        pg.wait_for_timeout(450)
+        pg.locator(".search-bar button.primary").click()
         pg.wait_for_selector("[data-sq='f1']", timeout=15000)
         pg.wait_for_timeout(500)
         pg.locator("[data-sq='f1']").click()
         pg.wait_for_selector(".sq.target", timeout=15000)
         pg.wait_for_timeout(300)
         pg.locator("[data-sq='b5']").click()
-        pg.wait_for_selector(".tool-panel", timeout=30000)
+        pg.wait_for_selector(".ov-folds .tool-panel", timeout=30000)
         pg.wait_for_timeout(600)
-        pg.evaluate("document.querySelector('.tool-panel')?.scrollIntoView({behavior:'smooth', block:'center'})")
-        ring(pg, ".tool-panel")
+        pg.evaluate("document.querySelector('.ov-folds .tool-panel')?.scrollIntoView({behavior:'smooth', block:'center'})")
+        ring(pg, ".ov-folds .tool-panel")
         hold_until(s, dur + 0.5)
         ring(pg, None)
 
-        # ---- BEAT 05: Failure Map (Sacrifice filter) -> Leaderboard ----
-        pg.locator(".nav-links a[data-view='map']").click()
-        pg.wait_for_selector("#view-map svg", timeout=15000)
-        pg.wait_for_timeout(350)
-        s, dur = mark_beat("05_map_board")
-        pg.wait_for_timeout(1600)
-        pg.evaluate("""() => {
-            const s = [...document.querySelectorAll('#view-map select')].find(x => [...x.options].some(o => o.value === 'sacrifice'));
-            if (s) { s.value = 'sacrifice'; s.dispatchEvent(new Event('change', {bubbles:true})); }
-        }""")
-        pg.wait_for_timeout(3800)
+        # ---- BEAT 05: Leaderboard (Metric Guide + Table + Charts + Folded Failure Map) ----
         pg.locator(".nav-links a[data-view='leaderboard']").click()
-        pg.wait_for_selector("#view-leaderboard table", timeout=15000)
-        pg.wait_for_timeout(2200)
-        pg.evaluate("window.scrollBy({top: 420, behavior: 'smooth'})")
+        pg.wait_for_selector(".metric-guide", timeout=15000)
+        pg.wait_for_timeout(350)
+        s, dur = mark_beat("05_leaderboard_map_v3")
+        ring(pg, ".metric-guide")
+        pg.wait_for_timeout(3000)
+        ring(pg, None)
+        pg.evaluate("window.scrollBy({top: 460, behavior: 'smooth'})")
+        pg.wait_for_timeout(2000)
+        pg.locator("#failure-map-fold summary").click()
+        pg.wait_for_selector("#failure-map-fold svg", timeout=15000)
+        pg.evaluate("document.querySelector('#failure-map-fold')?.scrollIntoView({behavior:'smooth', block:'start'})")
+        pg.wait_for_timeout(500)
+        ring(pg, "#failure-map-fold")
         hold_until(s, dur + 0.45)
+        ring(pg, None)
 
         # ---- BEAT 06: Evaluate & API (30-pos Sample Trace + tabbed code box) ----
         pg.locator(".nav-links a[data-view='evaluate']").click()
         pg.wait_for_selector("#view-evaluate button", timeout=15000)
         pg.wait_for_timeout(350)
-        s, dur = mark_beat("06_evaluate_api")
+        s, dur = mark_beat("06_evaluate_api_v3")
         pg.locator("button", has_text="Load sample").click()
         pg.wait_for_selector("#custom-banner:not([hidden])", timeout=15000)
         pg.wait_for_timeout(900)
@@ -363,7 +363,7 @@ def record_video():
             "Live System · REST API · Python SDK & CLI · MCP Server",
             "stevenkaseiyo-verichess.hf.space  ·  github.com/WuizaKaseiyo/verichess",
         )
-        s, dur = mark_beat("07_outro")
+        s, dur = mark_beat("07_outro_v3")
         hold_until(s, dur + 1.1)
 
         video_path = pg.video.path()

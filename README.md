@@ -20,26 +20,24 @@
 <p align="center">
   LLM-as-a-judge pipelines are usually checked against human preference labels that are costly, noisy, and binary.
   <b>VeriChess</b> treats chess as a <em>verifiable testbed</em>: <b>Stockfish 18</b> supplies a deterministic, graded, near-objective oracle,
-  and <code>python-chess</code> symbolically verifies every move cited in free-text rationales. No chess knowledge is needed.
+  and <code>python-chess</code> checks the legality of moves cited in free-text rationales. No chess knowledge is needed.
 </p>
 
 <p align="center">
   <a href="https://stevenkaseiyo-verichess.hf.space">
-    <img src="assets/screenshot.png" width="100%" alt="VeriChess Overview landing page with Live Failure Specimen, FEN lookup, four-axis verification strip, and five-judge snapshot">
+    <img src="assets/screenshot.png" width="100%" alt="VeriChess Overview workspace with interactive board, judge and prompt switchers, two-bar Stockfish 18 truth check, and editable rationale">
   </a>
 </p>
 
 ---
 
-## Five Linked Views & Live Verification
+## Three Linked Views & Live Verification
 
 Every aggregate metric in VeriChess connects directly to the board state, Stockfish 18 refutation, and raw JSON reply behind it:
 
-1. **Overview** — Interactive **1 · Input → 2 · Verified Output** verification workbench with one-click example presets (*Gemini 100% Blunder + Illegal Move*, *Opus Verified Pass*, *DeepSeek 3 Illegal Moves*, *Haiku Self-Contradiction*), editable free-text rationale checking, Stockfish 18 graded comparison bars, direct FEN/ID lookup, and a live five-judge snapshot table.
-2. **Verify Board** — Interactive chessboard beside all five judges' 0–100 scores and Stockfish 18's ground-truth win-loss bars, with worst failures spotlighted first. Includes live tools for **Symbolic Rationale Checking** (`python-chess`), **Stateless BYOK Live Model Testing**, and **Custom FEN/PGN Grading** via live Stockfish 18.
-3. **Failure Map** — Plots all 7,475 scored moves on the first standard run by Stockfish win-percentage loss against judge score, isolating *praised blunders* (&ge;70) and *missed best moves* (&le;40) in shaded corners and split side lists. Click any dot to open its board and raw reply.
-4. **Leaderboard** — Reports all four verification dimensions with 95% bootstrap intervals alongside reference yardsticks, blunder-severity and calibration curves, and collapsible breakdowns for rationales, rerun-floor perturbations, board-reading probes, engine continuations, and oracle stability.
-5. **Evaluate & API** — Drag-and-drop custom JSONL trace verification (with a one-click 30-position sample trace) plus copyable `curl`, Python SDK, CLI, and stdio MCP configurations.
+1. **Overview** — Unified interactive workspace pairing a large chessboard (browse all 300 benchmark positions or drag any piece for live Stockfish 18 scoring) with judge and prompting-condition switchers, five clickable moves, a two-bar Stockfish 18 ground-truth check, and inline editable rationale verification. Two collapsible drawers directly below expand full five-judge score strips & written replies and stateless BYOK live model testing or custom FEN/PGN loading.
+2. **Leaderboard** — Opens with a four-card plain-English metric guide explaining every column above all four verification dimensions, reference yardsticks, blunder-severity and calibration curves, and collapsible breakdowns for rationales, rerun-floor perturbations, board-reading probes, engine continuations, oracle stability, and the 7,475-move **Failure Map** (click any dot to inspect its board on Overview).
+3. **Evaluate & API** — Drag-and-drop custom JSONL trace verification (with a one-click 30-position sample trace overlaying your judge across every view) plus copyable `curl`, Python SDK, CLI, and stdio MCP configurations.
 
 ---
 
