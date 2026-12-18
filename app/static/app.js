@@ -68,6 +68,61 @@ let showcaseList = [];
 let homePresets = [];
 const customJudges = [];
 
+const BYOK_PROVIDERS = {
+  openrouter: {
+    label: "OpenRouter",
+    apiProvider: "openai",
+    base_url: "https://openrouter.ai/api/v1",
+    models: [
+      "openai/gpt-4o-mini",
+      "openai/gpt-4o",
+      "anthropic/claude-sonnet-4.5",
+      "google/gemini-2.5-flash",
+      "google/gemini-2.5-pro",
+      "deepseek/deepseek-chat",
+      "deepseek/deepseek-r1",
+      "meta-llama/llama-3.3-70b-instruct",
+    ],
+  },
+  openai: {
+    label: "OpenAI",
+    apiProvider: "openai",
+    base_url: "https://api.openai.com/v1",
+    models: [
+      "gpt-4o-mini",
+      "gpt-4o",
+      "gpt-4.1-mini",
+      "gpt-4.1",
+      "o4-mini",
+    ],
+  },
+  anthropic: {
+    label: "Anthropic",
+    apiProvider: "anthropic",
+    base_url: "",
+    models: [
+      "claude-sonnet-4-5",
+      "claude-haiku-4-5",
+      "claude-opus-4-5",
+    ],
+  },
+  deepseek: {
+    label: "DeepSeek",
+    apiProvider: "openai",
+    base_url: "https://api.deepseek.com/v1",
+    models: [
+      "deepseek-chat",
+      "deepseek-reasoner",
+    ],
+  },
+  custom: {
+    label: "Custom OpenAI-compatible",
+    apiProvider: "openai",
+    base_url: "https://api.openai.com/v1",
+    models: [],
+  },
+};
+
 const S = {
   showcaseIdx: 0,
   homeQuery: "",
@@ -100,13 +155,17 @@ const S = {
     toolTab: "byok", // 'byok' | 'fen'
   },
   byok: {
+    preset: "openrouter",
     provider: "openai",
     base_url: "https://openrouter.ai/api/v1",
     model: "openai/gpt-4o-mini",
+    customModel: "",
+    useCustomModel: false,
     api_key: "",
     effort: "default",
     busy: false,
     err: null,
+    doneMsg: null,
   },
   upload: {
     label: "Sample judge",
@@ -476,18 +535,32 @@ function gameStepper() {
 }
 
 async function runByok() {
-  const b = S.byok; b.err = null;
+  const b = S.byok; b.err = null; b.doneMsg = null;
+  const prov = BYOK_PROVIDERS[b.preset] || BYOK_PROVIDERS.openrouter;
+  const modelId = (b.useCustomModel || !prov.models.length ? b.customModel : b.model).trim();
+  const baseUrl = b.preset === "custom" ? b.base_url.trim() : prov.base_url;
   if (!b.api_key.trim()) { b.err = "Enter an API key (kept in browser memory only; never saved)."; return renderHome(); }
-  if (!b.model.trim()) { b.err = "Enter a model ID (e.g. openai/gpt-4o-mini)."; return renderHome(); }
+  if (!modelId) { b.err = "Select or enter a model ID (e.g. openai/gpt-4o-mini)."; return renderHome(); }
+  if (prov.apiProvider === "openai" && !baseUrl) { b.err = "Enter a valid OpenAI-compatible Base URL."; return renderHome(); }
   b.busy = true; renderHome();
   try {
-    const res = await api("/api/verify/live", { position_id: S.pos.id, provider: b.provider, base_url: b.base_url, model: b.model.trim(), api_key: b.api_key.trim(), condition: S.cond, effort: b.effort });
+    const res = await api("/api/verify/live", {
+      position_id: S.pos.id,
+      provider: prov.apiProvider,
+      base_url: baseUrl || "https://openrouter.ai/api/v1",
+      model: modelId,
+      api_key: b.api_key.trim(),
+      condition: S.cond,
+      effort: b.effort,
+    });
     const v = res.verdict, jid = v.judge;
-    labels[jid] = `Live: ${b.model.trim()}`; color[jid] = "#7c3aed"; S.results[jid] = v; S.spotlightJudge = jid;
+    labels[jid] = `Live: ${modelId}`; color[jid] = "#7c3aed"; S.results[jid] = v; S.spotlightJudge = jid;
     if (v.ranking?.[0]) S.sel = v.ranking[0];
     b.busy = false;
+    b.doneMsg = `Verified in ${v.seconds ?? "?"}s — shown on board above ↑`;
     syncRationaleForSpotlight(true);
     renderHome();
+    setTimeout(() => $(".io-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 40);
   } catch (e) { b.busy = false; b.err = e.message; renderHome(); }
 }
 
@@ -771,6 +844,7 @@ function renderHome() {
 
   // Collapsible Fold 2: Test your own model (BYOK) or load custom FEN / PGN
   const b = S.byok;
+  const prov = BYOK_PROVIDERS[b.preset] || BYOK_PROVIDERS.openrouter;
   const toolsFold = h("details", {
     class: "section-fold",
     open: !!S.ov.toolsOpen,
@@ -784,17 +858,66 @@ function renderHome() {
     S.ov.toolTab === "byok"
       ? h("div", { class: "tool-panel" },
           h("div", { class: "form-grid" },
-            h("label", {}, "Provider", h("select", { onchange: e => { b.provider = e.target.value; if (b.provider === "anthropic") b.model = "claude-sonnet-4-5"; renderHome(); } },
-              h("option", { value: "openai", selected: b.provider === "openai" }, "OpenRouter / OpenAI"),
-              h("option", { value: "anthropic", selected: b.provider === "anthropic" }, "Anthropic")
+            h("label", {}, "Provider", h("select", {
+              "aria-label": "Provider",
+              onchange: e => {
+                b.preset = e.target.value;
+                const np = BYOK_PROVIDERS[b.preset] || BYOK_PROVIDERS.openrouter;
+                b.provider = np.apiProvider;
+                if (np.base_url) b.base_url = np.base_url;
+                b.useCustomModel = !np.models.length;
+                if (np.models.length) b.model = np.models[0];
+                b.err = null; b.doneMsg = null;
+                renderHome();
+              },
+            },
+              Object.entries(BYOK_PROVIDERS).map(([k, v]) => h("option", { value: k, selected: b.preset === k }, v.label))
             )),
-            b.provider === "openai" && h("label", {}, "Base URL", h("input", { type: "url", value: b.base_url, oninput: e => { b.base_url = e.target.value; } })),
-            h("label", {}, "Model ID", h("input", { type: "text", value: b.model, placeholder: "openai/gpt-4o-mini", oninput: e => { b.model = e.target.value; } })),
-            h("label", {}, "API key", h("input", { type: "password", value: b.api_key, placeholder: "sk-...", autocomplete: "off", oninput: e => { b.api_key = e.target.value; } }), h("span", { class: "hint" }, "Used for this request only, never stored."))
+            prov.models.length > 0
+              ? h("label", {}, "Model ID",
+                  h("select", {
+                    "aria-label": "Model ID",
+                    onchange: e => {
+                      if (e.target.value === "__custom__") { b.useCustomModel = true; }
+                      else { b.useCustomModel = false; b.model = e.target.value; }
+                      renderHome();
+                    },
+                  },
+                    prov.models.map(m => h("option", { value: m, selected: !b.useCustomModel && b.model === m }, m)),
+                    h("option", { value: "__custom__", selected: !!b.useCustomModel }, "Custom model ID…")
+                  ),
+                  b.useCustomModel && h("input", {
+                    type: "text",
+                    style: "margin-top:.35rem",
+                    value: b.customModel,
+                    placeholder: "Enter custom model ID…",
+                    oninput: e => { b.customModel = e.target.value; },
+                  })
+                )
+              : h("label", {}, "Model ID", h("input", {
+                  type: "text",
+                  value: b.customModel,
+                  placeholder: "e.g. meta-llama/Llama-3.3-70B-Instruct",
+                  oninput: e => { b.customModel = e.target.value; },
+                })),
+            b.preset === "custom" && h("label", {}, "Base URL", h("input", {
+              type: "url",
+              value: b.base_url,
+              placeholder: "https://api.openai.com/v1",
+              oninput: e => { b.base_url = e.target.value; },
+            })),
+            h("label", {}, "API key", h("input", {
+              type: "password",
+              value: b.api_key,
+              placeholder: "sk-...",
+              autocomplete: "off",
+              oninput: e => { b.api_key = e.target.value; },
+            }), h("span", { class: "hint" }, "Used for this request only, never stored."))
           ),
           h("div", { class: "controls", style: "margin:.4rem 0 0" },
             h("button", { type: "button", class: "primary", disabled: b.busy || !!S.setup, onclick: runByok }, b.busy ? "Running …" : "Run"),
-            b.err && h("span", { class: "error" }, b.err)
+            b.doneMsg && h("span", { class: "hit", style: "font-size:.82rem" }, b.doneMsg),
+            b.err && h("span", { class: "error", style: "font-size:.82rem" }, b.err)
           )
         )
       : h("div", { class: "tool-panel" },
