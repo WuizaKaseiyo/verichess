@@ -5,11 +5,6 @@
 </p>
 
 <p align="center">
-  <b>Yuxuan Huang &nbsp;&middot;&nbsp; Ke Xu &nbsp;&middot;&nbsp; Meng Fang</b><br>
-  University of Liverpool
-</p>
-
-<p align="center">
   <a href="https://stevenkaseiyo-verichess.hf.space"><b>Live System (HF Spaces)</b></a> &nbsp;&middot;&nbsp;
   <a href="https://wuizakaseiyo.github.io/verichess/"><b>Project Page</b></a> &nbsp;&middot;&nbsp;
   <a href="https://wuizakaseiyo.github.io/verichess/#video"><b>Demo Video</b></a> &nbsp;&middot;&nbsp;
@@ -124,17 +119,6 @@ verichess/
 ├── docs/                # GitHub Pages project page (https://wuizakaseiyo.github.io/verichess/)
 ├── Dockerfile           # Self-contained Docker image bundling Stockfish 18 (port 7860)
 └── pyproject.toml
-```
-
-## Citation
-
-```bibtex
-@misc{huang2026verichess,
-  title  = {VeriChess: Chess as a Verifiable Testbed for LLM-as-a-Judge},
-  author = {Huang, Yuxuan and Xu, Ke and Fang, Meng},
-  year   = {2026},
-  url    = {https://github.com/WuizaKaseiyo/verichess}
-}
 ```
 
 ## Licences

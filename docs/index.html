@@ -31,7 +31,6 @@
       <a href="#protocol">Protocol</a>
       <a href="#results">Results</a>
       <a href="#interfaces">API &amp; CLI</a>
-      <a href="#citation">Cite</a>
       <a class="nav-cta" href="https://stevenkaseiyo-verichess.hf.space" target="_blank" rel="noopener">Launch Live System &rarr;</a>
     </div>
   </div>
@@ -45,12 +44,6 @@
     <p class="hero-sub">
       Human preference labels are costly, noisy, and binary: they tell you <em>that</em> an LLM judge erred, not <em>how severely</em> or whether its explanation holds up. VeriChess pairs a deterministic Stockfish&nbsp;18 oracle with lightweight <code>python-chess</code> legality checks in one publicly hosted platform. No chess knowledge is required.
     </p>
-    <p class="authors">
-      <span>Yuxuan Huang</span>
-      <span>Ke Xu</span>
-      <span>Meng Fang</span>
-    </p>
-    <p class="affiliation">University of Liverpool &middot; <code>{yuxuan.huang, ke.xu, meng.fang}@liverpool.ac.uk</code></p>
 
     <div class="actions">
       <a class="btn btn-primary" href="https://stevenkaseiyo-verichess.hf.space" target="_blank" rel="noopener">Try Live System (HF Spaces) &rarr;</a>
@@ -367,28 +360,12 @@ verichess mcp --api https://stevenkaseiyo-verichess.hf.space</code></pre>
     </div>
   </section>
 
-  <section id="citation">
-    <div class="copy-bar">
-      <div>
-        <h2>Citation</h2>
-        <p class="sec-desc">If you use VeriChess, its 300-position benchmark, or the verification protocol in your work, please cite:</p>
-      </div>
-      <button class="copy-btn" id="copy-bib" type="button">Copy BibTeX</button>
-    </div>
-<pre id="bibtex"><code>@misc{huang2026verichess,
-  title  = {VeriChess: Chess as a Verifiable Testbed for LLM-as-a-Judge},
-  author = {Huang, Yuxuan and Xu, Ke and Fang, Meng},
-  year   = {2026},
-  url    = {https://github.com/WuizaKaseiyo/verichess}
-}</code></pre>
-  </section>
-
 </main>
 
 <footer>
   <div class="wrap footer-inner">
     <div>
-      <strong>VeriChess</strong> &middot; University of Liverpool &middot; Source code under <a href="https://github.com/WuizaKaseiyo/verichess/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> (inherited from <code>python-chess</code>); benchmark data under CC&nbsp;BY&nbsp;4.0.
+      <strong>VeriChess</strong> &middot; Source code under <a href="https://github.com/WuizaKaseiyo/verichess/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> (inherited from <code>python-chess</code>); benchmark data under CC&nbsp;BY&nbsp;4.0.
     </div>
     <div>
       <a href="https://stevenkaseiyo-verichess.hf.space" target="_blank" rel="noopener">Live System</a> &middot;
@@ -401,10 +378,10 @@ verichess mcp --api https://stevenkaseiyo-verichess.hf.space</code></pre>
 
 <script>
 const tabUrls = {
-  overview: 'https://stevenkaseiyo-verichess.hf.space/#overview',
-  board: 'https://stevenkaseiyo-verichess.hf.space/#position',
-  map: 'https://stevenkaseiyo-verichess.hf.space/#map',
-  leaderboard: 'https://stevenkaseiyo-verichess.hf.space/#report'
+  overview: 'https://stevenkaseiyo-verichess.hf.space/#home',
+  board: 'https://stevenkaseiyo-verichess.hf.space/#home',
+  leaderboard: 'https://stevenkaseiyo-verichess.hf.space/#leaderboard',
+  map: 'https://stevenkaseiyo-verichess.hf.space/#map'
 };
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -421,18 +398,6 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     urlEl.textContent = tabUrls[id];
     urlEl.href = tabUrls[id];
   });
-});
-
-document.getElementById('copy-bib').addEventListener('click', async () => {
-  const btn = document.getElementById('copy-bib');
-  const txt = document.getElementById('bibtex').textContent.trim();
-  try {
-    await navigator.clipboard.writeText(txt);
-    btn.textContent = 'Copied!';
-    setTimeout(() => { btn.textContent = 'Copy BibTeX'; }, 1800);
-  } catch {
-    btn.textContent = 'Select & copy';
-  }
 });
 </script>
 </body>
