@@ -562,47 +562,7 @@ function renderHome() {
       )
     ),
 
-    exampleBlock,
-
-    h("div", { class: "home-split" },
-      h("div", { class: "card", style: "margin:0" },
-        h("div", { class: "card-head" },
-          h("h2", {}, "Judges"),
-          h("a", { href: "#leaderboard" }, "Leaderboard →")
-        ),
-        h("div", { class: "scroll" },
-          h("table", { class: "data clickable" },
-            h("thead", {}, h("tr", {}, h("th", {}, "Judge"), h("th", {}, "Good pick"), h("th", {}, "Confidence"), h("th", {}, "Illegal moves"))),
-            h("tbody", {}, R.map(([j, r]) => {
-              const jst = D.justify?.[j];
-              const hitPct = Math.round((r.hit?.mean ?? 0) * 100);
-              return h("tr", {
-                title: "Open this judge in the Failure Map",
-                onclick: () => { S.map.judge = j; S.map.stratum = "all"; location.hash = "map"; },
-              },
-                h("td", {}, h("span", { class: "key" }, h("i", { class: "dot", style: `background:${color[j]}` }), labels[j])),
-                h("td", {}, h("div", { class: "mini-bar-wrap" }, h("strong", { style: "min-width:36px" }, `${hitPct}%`), h("div", { class: "mini-bar" }, h("i", { style: `width:${hitPct}%;background:${color[j]}` })))),
-                h("td", {}, pct(r.confidence?.mean)),
-                h("td", {}, jst ? pct1(jst.replies_with_ungrounded_pct) : "—")
-              );
-            }))
-          )
-        )
-      ),
-      h("div", { class: "card", style: "margin:0" },
-        h("div", { class: "card-head" },
-          h("h2", {}, "Categories", info("50 positions per category, half with White to move and half with Black. Click one to open it in the Failure Map.")),
-        ),
-        h("div", { class: "cat-pills" },
-          Object.keys(STRATA).filter(k => k !== "live").map(k =>
-            h("button", { class: "cat-pill", onclick: () => { S.map.stratum = k; S.map.judge = "all"; location.hash = "map"; } }, STRATA[k])
-          )
-        ),
-        h("p", { class: "card-foot" },
-          h("a", { href: "#evaluate", onclick: e => { e.preventDefault(); location.hash = "evaluate"; loadSampleTrace(true); } }, "Try a 30-position sample trace →")
-        )
-      )
-    )
+    exampleBlock
   );
 }
 
