@@ -15,59 +15,59 @@ move Kh6, versus Opus's verified pass on the same
 00:00:15.137 --> 00:00:15.726
 position.
 
-00:00:17.007 --> 00:00:20.506
+00:00:17.000 --> 00:00:20.499
 Click Edit to check any explanation in place. Adding
 
-00:00:20.506 --> 00:00:23.870
+00:00:20.499 --> 00:00:23.863
 an illegal move like Queen to a1 immediately flags
 
-00:00:23.870 --> 00:00:24.543
+00:00:23.863 --> 00:00:24.536
 it in red.
 
-00:00:25.778 --> 00:00:29.652
+00:00:25.786 --> 00:00:29.660
 Switch prompting conditions like Colours swapped or Engine continuation
 
-00:00:29.652 --> 00:00:32.161
+00:00:29.660 --> 00:00:32.169
 right on the board, or expand the drawer below
 
-00:00:32.161 --> 00:00:35.162
+00:00:32.169 --> 00:00:35.170
 to compare all five judges across every candidate move.
 
-00:00:35.804 --> 00:00:38.393
+00:00:36.171 --> 00:00:38.760
 Paste any custom FEN to grade a move live
 
-00:00:38.393 --> 00:00:41.550
+00:00:38.760 --> 00:00:41.917
 with Stockfish 18, here playing Bishop to b5, then
 
-00:00:41.550 --> 00:00:44.139
+00:00:41.917 --> 00:00:44.506
 pick a provider and model to test any LLM
 
-00:00:44.139 --> 00:00:46.412
+00:00:44.506 --> 00:00:46.779
 live with your browser-only API key.
 
-00:00:51.107 --> 00:00:54.406
+00:00:48.531 --> 00:00:51.830
 Leaderboard opens with a plain-English metric guide above all
 
-00:00:54.406 --> 00:00:58.788
+00:00:51.830 --> 00:00:56.212
 four verification dimensions and calibration curves, with the seven-thousand-move
 
-00:00:58.788 --> 00:01:01.979
+00:00:56.212 --> 00:00:59.403
 Failure Map folded neatly below to filter praised blunders.
 
-00:01:03.415 --> 00:01:06.622
+00:01:00.854 --> 00:01:04.061
 In Evaluate and API, upload a JSONL trace or
 
-00:01:06.622 --> 00:01:10.557
+00:01:04.061 --> 00:01:07.996
 load our thirty-position sample to overlay a new judge
 
-00:01:10.557 --> 00:01:14.420
+00:01:07.996 --> 00:01:11.859
 across every view, or integrate via REST, Python SDK,
 
-00:01:14.420 --> 00:01:15.367
+00:01:11.859 --> 00:01:12.806
 CLI, and MCP.
 
-00:01:15.853 --> 00:01:19.481
+00:01:13.268 --> 00:01:16.896
 Try VeriChess live on Hugging Face Spaces, or explore
 
-00:01:19.481 --> 00:01:21.397
+00:01:16.896 --> 00:01:18.812
 the code and data on GitHub.

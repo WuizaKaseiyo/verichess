@@ -464,30 +464,31 @@ def record_video():
 
         # ---- BEAT 04: Close Beat 3 drawer -> Custom FEN -> play Bb5 live Stockfish 18 -> BYOK dropdown ----
         pg.locator("summary", has_text="Compare all").click()
-        pg.wait_for_timeout(150)
-        s, dur = mark_beat("04_live_tools_v4")
-        move_and_click(pg, pg.locator("summary", has_text="Test your own model"), wait_after=220)
-        scroll_to_el(pg, ".ov-folds details:last-child", offset=120)
-        pg.wait_for_timeout(250)
-        move_and_click(pg, pg.locator(".ov-folds button.tab-btn", has_text="Custom FEN / PGN"), wait_after=200)
+        pg.wait_for_timeout(120)
+        pg.locator("summary", has_text="Test your own model").click()
+        pg.wait_for_timeout(120)
+        pg.locator(".ov-folds button.tab-btn", has_text="Custom FEN / PGN").click()
         pg.wait_for_selector("#load", timeout=10000)
+        scroll_to_el(pg, ".ov-folds details:last-child", offset=160)
+        pg.wait_for_timeout(200)
+        s, dur = mark_beat("04_live_tools_v4")
         pg.locator("#load").fill("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
-        pg.wait_for_timeout(350)
-        move_and_click(pg, pg.locator(".ov-folds button.primary", has_text="Load board"), wait_after=350)
+        pg.wait_for_timeout(200)
+        move_and_click(pg, pg.locator(".ov-folds button.primary", has_text="Load board"), wait_after=150)
         pg.wait_for_selector("h2:has-text('Drag a piece to score a move')", timeout=15000)
-        pg.wait_for_timeout(450)
-        move_and_click(pg, pg.locator("[data-sq='f1']"), wait_after=250)
+        pg.wait_for_timeout(200)
+        move_and_click(pg, pg.locator("[data-sq='f1']"), wait_after=120)
         pg.wait_for_selector(".sq.target", timeout=15000)
-        move_and_click(pg, pg.locator("[data-sq='b5']"), wait_after=300)
+        move_and_click(pg, pg.locator("[data-sq='b5']"), wait_after=150)
         pg.wait_for_selector(".ov-head-row:has-text('Custom live position')", timeout=30000)
-        pg.wait_for_timeout(550)
-        scroll_to_el(pg, ".ov-folds details:last-child", offset=100)
-        pg.wait_for_timeout(450)
+        pg.wait_for_timeout(250)
+        scroll_to_el(pg, ".ov-folds details:last-child", offset=110)
+        pg.wait_for_timeout(350)
         ring(pg, ".ov-folds .tool-panel", "BYOK Live Model Test", "Pick provider & model; key stays in browser", "right")
         pg.locator("select[aria-label='Provider']").select_option("openai")
-        pg.wait_for_timeout(650)
+        pg.wait_for_timeout(550)
         pg.locator("select[aria-label='Model ID']").select_option("gpt-4o")
-        hold_until(s, dur + 0.5)
+        hold_until(s, dur + 0.45)
         ring(pg, None)
 
         # ---- BEAT 05: Leaderboard (Metric Guide + Table + Charts + Folded Failure Map w/ Sacrifice filter) ----
@@ -555,14 +556,16 @@ def fmt_ts(sec: float, vtt=False) -> str:
 
 def build_outputs(raw_webm: pathlib.Path, timeline, wall_total: float):
     raw_total = ffprobe_duration(raw_webm)
-    webm_offset = max(0.0, wall_total - raw_total)
-    first_in_webm = max(0.0, timeline[0]["start"] - webm_offset)
-    trim = max(0.0, first_in_webm - 0.15)
+    # Playwright's WebM timestamps stretch linearly vs. wall time (~1.05x).
+    # Rescale video PTS by (wall_total / raw_total) so every beat stays frame-exact to <0.1s!
+    pts_scale = wall_total / raw_total if raw_total > 0 else 1.0
+    trim_wall = max(0.0, timeline[0]["start"] - 0.15)
     shifted = [
-        {**it, "start": round(max(0.0, (it["start"] - webm_offset) - trim), 3)}
+        {**it, "start": round(max(0.0, it["start"] - trim_wall), 3)}
         for it in timeline
     ]
-    print(f"Sync calibrated: wall={wall_total:.2f}s, webm={raw_total:.2f}s, offset={webm_offset:.2f}s, trim={trim:.2f}s")
+    out_dur = max(1.0, wall_total - trim_wall)
+    print(f"Sync calibrated: wall={wall_total:.2f}s, webm={raw_total:.2f}s, pts_scale={pts_scale:.5f}, trim={trim_wall:.2f}s, out={out_dur:.2f}s")
     (VID / "timeline.json").write_text(json.dumps(shifted, indent=2))
 
     # Compact 1-line subtitle cues (max ~9 words per cue so CC never covers the UI!)
@@ -584,7 +587,7 @@ def build_outputs(raw_webm: pathlib.Path, timeline, wall_total: float):
     (DOCS_ASSETS / "verichess-demo.vtt").write_text("\n".join(vtt_lines))
 
     out_mp4 = VID / "VeriChess-demo.mp4"
-    inputs = ["-ss", f"{trim:.3f}", "-i", str(raw_webm)]
+    inputs = ["-i", str(raw_webm)]
     filter_parts, mix_labels = [], []
     for i, item in enumerate(shifted, start=1):
         mp3 = AUDIO / f"{item['id']}.mp3"
@@ -593,10 +596,10 @@ def build_outputs(raw_webm: pathlib.Path, timeline, wall_total: float):
         filter_parts.append(f"[{i}:a]adelay={delay_ms}|{delay_ms},volume=1.15[a{i}]")
         mix_labels.append(f"[a{i}]")
 
-    raw_dur = ffprobe_duration(raw_webm) - trim
-    fade_st = max(0.0, raw_dur - 0.65)
+    fade_st = max(0.0, out_dur - 0.65)
     fc = (
-        f"[0:v]scale=1920:1080:flags=lanczos,fade=t=in:st=0:d=0.35,fade=t=out:st={fade_st:.2f}:d=0.60[vout];"
+        f"[0:v]setpts=PTS*{pts_scale:.6f},trim=start={trim_wall:.3f},setpts=PTS-STARTPTS,"
+        f"scale=1920:1080:flags=lanczos,fade=t=in:st=0:d=0.35,fade=t=out:st={fade_st:.2f}:d=0.60[vout];"
         + ";".join(filter_parts)
         + f";{''.join(mix_labels)}amix=inputs={len(shifted)}:normalize=0:dropout_transition=0,loudnorm=I=-16:TP=-1.5:LRA=11,apad=pad_dur=4[aout]"
     )
