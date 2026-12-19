@@ -151,6 +151,26 @@ OVERLAY_JS = r"""
       outline:2.5px solid #174c3c !important; outline-offset:4px; border-radius:10px;
       box-shadow:0 0 0 8px rgba(23,76,60,.14) !important; transition:all .25s ease;
     }
+    #vc-callout-svg {
+      position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:99998;
+      opacity:0; transition:opacity .24s ease;
+    }
+    #vc-callout-svg.on { opacity:1; }
+    #vc-callout-box {
+      position:fixed; z-index:99999; pointer-events:none;
+      background:#ffffff; color:#18201d; border:2px solid #174c3c; border-radius:10px;
+      padding:7px 11px; max-width:215px;
+      box-shadow:0 8px 24px rgba(16,55,43,.16);
+      opacity:0; transform:translateY(4px);
+      transition:opacity .24s ease, transform .24s ease;
+    }
+    #vc-callout-box.on { opacity:1; transform:translateY(0); }
+    #vc-callout-box strong {
+      display:block; font-size:13px; font-weight:700; color:#174c3c; line-height:1.25; margin-bottom:2px;
+    }
+    #vc-callout-box span {
+      display:block; font-size:11.5px; color:#47544f; line-height:1.3;
+    }
     #vc-cursor {
       position:fixed; left:-40px; top:-40px; width:22px; height:22px; z-index:100001;
       opacity:0; transition:left .36s cubic-bezier(.22,1,.36,1), top .36s cubic-bezier(.22,1,.36,1), opacity .2s ease, transform .12s ease;
@@ -180,6 +200,15 @@ OVERLAY_JS = r"""
       <div class="url" style="display:none"></div>
     </div>
     <div id="vc-pill"></div>
+    <svg id="vc-callout-svg" viewBox="0 0 1600 900">
+      <defs>
+        <marker id="vc-arr" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto">
+          <path d="M0,0.5 L8.5,4.5 L0,8.5 Z" fill="#174c3c"/>
+        </marker>
+      </defs>
+      <path id="vc-callout-path" d="" fill="none" stroke="#174c3c" stroke-width="2.6" stroke-linecap="round" marker-end="url(#vc-arr)"/>
+    </svg>
+    <div id="vc-callout-box"><strong></strong><span></span></div>
     <svg id="vc-cursor" viewBox="0 0 24 24">
       <path d="M4 2 L20 12 L12.8 13.6 L15.8 20.5 L13.2 21.6 L10.2 14.8 L4.8 19.2 Z" fill="#18201d" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
     </svg>
@@ -222,15 +251,77 @@ def set_pill(pg, label):
     )
 
 
-def ring(pg, selector=None):
+def ring(pg, selector=None, title="", desc="", side="top"):
     pg.evaluate(
-        """sel=>{
+        """([sel, title, desc, side])=>{
             document.querySelectorAll('.vc-ring').forEach(e=>e.classList.remove('vc-ring'));
-            if(!sel) return;
+            const box = document.getElementById('vc-callout-box');
+            const svg = document.getElementById('vc-callout-svg');
+            const path = document.getElementById('vc-callout-path');
+            if(!sel){
+                box?.classList.remove('on');
+                svg?.classList.remove('on');
+                return;
+            }
             const e = document.querySelector(sel);
-            if(e) e.classList.add('vc-ring');
+            if(!e) return;
+            e.classList.add('vc-ring');
+            if(!title || !box || !svg || !path){
+                box?.classList.remove('on');
+                svg?.classList.remove('on');
+                return;
+            }
+            box.querySelector('strong').textContent = title;
+            box.querySelector('span').textContent = desc || '';
+            box.style.left = '-9999px';
+            box.style.top = '-9999px';
+            box.classList.add('on');
+            const r = e.getBoundingClientRect();
+            const bw = box.offsetWidth || 210;
+            const bh = box.offsetHeight || 52;
+            const vw = window.innerWidth, vh = window.innerHeight;
+            const gap = 24;
+            const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+            // Pick best side if requested side doesn't fit cleanly
+            let s = side;
+            if (s === 'left' && r.left - gap - bw < 14) s = 'top';
+            if (s === 'right' && r.right + gap + bw > vw - 14) s = 'top';
+            if (s === 'top' && r.top - gap - bh < 64) s = (r.bottom + gap + bh < vh - 14) ? 'bottom' : 'right';
+            if (s === 'bottom' && r.bottom + gap + bh > vh - 14) s = (r.top - gap - bh > 64) ? 'top' : 'right';
+
+            let bx, by, x1, y1, x2, y2, cx, cy;
+            if (s === 'left') {
+                bx = clamp(r.left - gap - bw, 14, vw - bw - 14);
+                by = clamp(r.top + r.height * 0.36 - bh / 2, 70, vh - bh - 16);
+                x1 = bx + bw + 2; y1 = by + bh / 2;
+                x2 = r.left - 8; y2 = clamp(by + bh / 2, r.top + 18, r.bottom - 18);
+                cx = (x1 + x2) / 2; cy = y1;
+            } else if (s === 'right') {
+                bx = clamp(r.right + gap, 14, vw - bw - 14);
+                by = clamp(r.top + r.height * 0.36 - bh / 2, 70, vh - bh - 16);
+                x1 = bx - 2; y1 = by + bh / 2;
+                x2 = r.right + 8; y2 = clamp(by + bh / 2, r.top + 18, r.bottom - 18);
+                cx = (x1 + x2) / 2; cy = y1;
+            } else if (s === 'bottom') {
+                bx = clamp(r.left + r.width / 2 - bw / 2, 14, vw - bw - 14);
+                by = clamp(r.bottom + gap, 70, vh - bh - 16);
+                x1 = bx + bw / 2; y1 = by - 2;
+                x2 = clamp(x1, r.left + 20, r.right - 20); y2 = r.bottom + 8;
+                cx = x1; cy = (y1 + y2) / 2;
+            } else { // top
+                bx = clamp(r.left + r.width / 2 - bw / 2, 14, vw - bw - 14);
+                by = clamp(r.top - gap - bh, 66, vh - bh - 16);
+                x1 = bx + bw / 2; y1 = by + bh + 2;
+                x2 = clamp(x1, r.left + 20, r.right - 20); y2 = r.top - 8;
+                cx = x1; cy = (y1 + y2) / 2;
+            }
+            box.style.left = Math.round(bx) + 'px';
+            box.style.top = Math.round(by) + 'px';
+            path.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+            svg.classList.add('on');
         }""",
-        selector,
+        [selector, title, desc, side],
     )
 
 
@@ -329,14 +420,13 @@ def record_video():
         hide_card(pg)
         pg.wait_for_timeout(450)
         set_pill(pg, beat_map["01_overview_v4"]["chapter"])
-        ring(pg, ".io-col-in")
-        pg.wait_for_timeout(2400)
-        ring(pg, ".meter-list")
+        ring(pg, ".io-col-in", "Interactive Board", "Browse 300 positions or drag any piece", "left")
+        pg.wait_for_timeout(2500)
+        ring(pg, ".meter-list", "Oracle Check", "Judge score & confidence vs. Stockfish 18", "right")
         pg.wait_for_timeout(3600)
         ring(pg, None)
-        # Click Correct pass preset with animated cursor
         move_and_click(pg, pg.locator(".try-chip", has_text="Correct pass"), wait_after=500)
-        ring(pg, ".io-card")
+        ring(pg, ".io-card", "Verified Pass", "Opus 5.5 picks best move Rxf7+ (0 loss)", "right")
         hold_until(s, dur + 0.45)
         ring(pg, None)
 
@@ -349,25 +439,26 @@ def record_video():
         pg.wait_for_timeout(850)
         move_and_click(pg, pg.locator(".io-card button.primary", has_text="Check"), wait_after=800)
         pg.wait_for_selector(".io-snippet-wrap .unplayable", timeout=15000)
-        ring(pg, ".io-snippet-wrap")
+        ring(pg, ".io-snippet-wrap", "Illegal Moves Flagged", "Kh6 & Qa1 caught instantly by chess rules", "right")
         hold_until(s, dur + 0.45)
         ring(pg, None)
 
-        # ---- BEAT 03: Prompt perturbations + Expand Compare all 5 judges (clean -76px scroll!) ----
+        # ---- BEAT 03: Switch to pz_rDgd5 (has all 5 conditions!) -> Prompt perturbations -> 5-judge strips ----
+        move_and_click(pg, pg.locator(".try-chip", has_text="Self-contradiction"), wait_after=300)
         s, dur = mark_beat("03_compare_perturb_v4")
         sel = pg.locator(".ov-prompt-inline select")
-        ring(pg, ".ov-prompt-inline")
+        ring(pg, ".ov-prompt-inline", "Prompt Perturbations", "Switch to colour-swap or engine lines", "top")
         pg.wait_for_timeout(550)
         sel.select_option("mirror")
         pg.wait_for_timeout(1950)
         sel.select_option("pv")
-        pg.wait_for_timeout(1500)
+        pg.wait_for_timeout(1450)
         ring(pg, None)
         move_and_click(pg, pg.locator("summary", has_text="Compare all"), wait_after=250)
         pg.wait_for_selector("table.moves", timeout=10000)
         scroll_to_el(pg, ".ov-folds details", offset=76)
         pg.wait_for_timeout(550)
-        ring(pg, ".ov-folds details")
+        ring(pg, "table.moves", "5-Judge Comparison", "All 5 judges' scores vs. Stockfish bar", "right")
         hold_until(s, dur + 0.45)
         ring(pg, None)
 
@@ -392,8 +483,7 @@ def record_video():
         pg.wait_for_timeout(550)
         scroll_to_el(pg, ".ov-folds details:last-child", offset=100)
         pg.wait_for_timeout(450)
-        ring(pg, ".ov-folds .tool-panel")
-        # Showcase the new Provider + Model ID dropdown!
+        ring(pg, ".ov-folds .tool-panel", "BYOK Live Model Test", "Pick provider & model; key stays in browser", "right")
         pg.locator("select[aria-label='Provider']").select_option("openai")
         pg.wait_for_timeout(650)
         pg.locator("select[aria-label='Model ID']").select_option("gpt-4o")
@@ -406,7 +496,7 @@ def record_video():
         move_and_click(pg, pg.locator(".nav-links a[data-view='leaderboard']"), wait_after=350)
         pg.wait_for_selector(".metric-guide", timeout=15000)
         s, dur = mark_beat("05_leaderboard_map_v4")
-        ring(pg, ".metric-guide")
+        ring(pg, ".metric-guide", "Plain-English Guide", "Explains every metric column clearly", "top")
         pg.wait_for_timeout(2800)
         ring(pg, None)
         pg.evaluate("window.scrollBy({top: 460, behavior: 'smooth'})")
@@ -417,7 +507,7 @@ def record_video():
         pg.wait_for_timeout(500)
         pg.locator("#failure-map-fold select").nth(1).select_option("sacrifice")
         pg.wait_for_timeout(350)
-        ring(pg, "#failure-map-fold")
+        ring(pg, "#failure-map-fold", "Failure Map (7,475 Moves)", "Filter sacrifices to isolate praised blunders", "right")
         hold_until(s, dur + 0.45)
         ring(pg, None)
 
@@ -430,12 +520,12 @@ def record_video():
         move_and_click(pg, pg.locator("button", has_text="Load sample"), wait_after=400)
         pg.wait_for_selector("#custom-banner:not([hidden])", timeout=15000)
         pg.wait_for_timeout(600)
-        ring(pg, "#custom-banner")
+        ring(pg, "#custom-banner", "Custom Judge Overlaid", "Your uploaded judge appears in all 3 views", "bottom")
         pg.wait_for_timeout(2400)
         ring(pg, None)
         scroll_to_el(pg, ".code-tabs", offset=110)
         pg.wait_for_timeout(600)
-        ring(pg, ".code-tabs")
+        ring(pg, ".code-tabs", "Developer & Agent APIs", "REST · Python SDK · CLI · MCP server", "top")
         move_and_click(pg, pg.locator(".code-tabs-bar button[role='tab']", has_text="Python & CLI"), wait_after=900)
         move_and_click(pg, pg.locator(".code-tabs-bar button[role='tab']", has_text="MCP"), wait_after=400)
         hold_until(s, dur + 0.45)

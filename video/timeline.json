@@ -7,37 +7,37 @@
   },
   {
     "id": "02_inline_check_v4",
-    "start": 17.01,
+    "start": 17.007,
     "dur": 7.536,
     "text": "Click Edit to check any explanation in place. Adding an illegal move like Queen to a1 immediately flags it in red."
   },
   {
     "id": "03_compare_perturb_v4",
-    "start": 25.002,
+    "start": 25.778,
     "dur": 9.384,
     "text": "Switch prompting conditions like Colours swapped or Engine continuation right on the board, or expand the drawer below to compare all five judges across every candidate move."
   },
   {
     "id": "04_live_tools_v4",
-    "start": 35.023,
+    "start": 35.804,
     "dur": 10.608,
     "text": "Paste any custom FEN to grade a move live with Stockfish 18, here playing Bishop to b5, then pick a provider and model to test any LLM live with your browser-only API key."
   },
   {
     "id": "05_leaderboard_map_v4",
-    "start": 50.85,
+    "start": 51.107,
     "dur": 10.872,
     "text": "Leaderboard opens with a plain-English metric guide above all four verification dimensions and calibration curves, with the seven-thousand-move Failure Map folded neatly below to filter praised blunders."
   },
   {
     "id": "06_evaluate_api_v4",
-    "start": 63.164,
+    "start": 63.415,
     "dur": 11.952,
     "text": "In Evaluate and API, upload a JSONL trace or load our thirty-position sample to overlay a new judge across every view, or integrate via REST, Python SDK, CLI, and MCP."
   },
   {
     "id": "07_outro_v4",
-    "start": 75.58,
+    "start": 75.853,
     "dur": 5.544,
     "text": "Try VeriChess live on Hugging Face Spaces, or explore the code and data on GitHub."
   }
